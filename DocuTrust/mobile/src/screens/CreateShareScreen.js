@@ -9,7 +9,6 @@ import { PERMISSIONS } from '../microservices/sharing/model';
 import Screen from '../components/Screen';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
-import AppCard from '../components/AppCard';
 import Chip from '../components/Chip';
 import SegmentedTabs from '../components/SegmentedTabs';
 import EmptyState from '../components/EmptyState';
@@ -46,7 +45,7 @@ export default function CreateShareScreen({ navigation, route }) {
   const change = (key) => (value) => presenter.setField(key, value);
 
   return (
-    <Screen title="Create a share" eyebrow="Terms of release" onBack={() => navigation.goBack()}>
+    <Screen title="Create a share" eyebrow="Terms of release" onBack={() => navigation.goBack()} loading={state.status === 'loading' && !(data.docs || []).length}>
       {!(data.docs || []).length ? (
         <EmptyState variant="folder" title="Nothing to share yet" message="Only active documents can be shared. Upload one first." />
       ) : (
@@ -85,7 +84,7 @@ export default function CreateShareScreen({ navigation, route }) {
                   ))}
                 </View>
               ) : (
-                <AppCard><Text style={type.caption}>No members found. Direct shares need an organisation.</Text></AppCard>
+                <EmptyState variant="search" title="No members found" message="Direct shares need an organisation - seal a link instead." style={{ paddingVertical: spacing(4) }} />
               )}
               {state.fieldErrors.sharedWithUserId ? <Text style={styles.error}>{state.fieldErrors.sharedWithUserId}</Text> : null}
             </View>

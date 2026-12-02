@@ -40,7 +40,7 @@ export default function DocumentDetailScreen({ navigation, route }) {
     const showReviewBadge = doc && doc.reviewStatus === 'pending_review' && doc.status !== 'pending_review';
 
     return (
-        <Screen title={doc ? doc.title : 'Document'} eyebrow={doc ? docTypeLabel(doc.docType) : ''} onBack={() => navigation.goBack()}>
+        <Screen title={doc ? doc.title : 'Document'} eyebrow={doc ? docTypeLabel(doc.docType) : ''} onBack={() => navigation.goBack()} loading={state.status === 'loading' && !doc}>
             {doc ? (
                 <View style={styles.content}>
                     {/* Hero: identity, status and the facts that matter */}

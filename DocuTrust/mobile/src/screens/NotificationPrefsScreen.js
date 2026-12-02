@@ -9,6 +9,7 @@ import { PREF_TOGGLES } from '../microservices/notifications/model';
 import Screen from '../components/Screen';
 import AppCard from '../components/AppCard';
 import AppButton from '../components/AppButton';
+import EmptyState from '../components/EmptyState';
 
 export default function NotificationPrefsScreen({ navigation }) {
   const [state, presenter] = usePresenter(() => new NotificationPrefsPresenter(navigation));
@@ -52,6 +53,8 @@ export default function NotificationPrefsScreen({ navigation }) {
 
               <AppButton label="Save preferences" variant="amber" loading={state.status === 'loading'} onPress={() => presenter.save()} style={{ marginTop: spacing(4) }} />
             </View>
+        ) : state.status === 'error' ? (
+            <EmptyState variant="bell" title="Preferences unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
         ) : null}
       </Screen>
   );

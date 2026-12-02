@@ -46,6 +46,8 @@ export default function FoldersScreen({ navigation }) {
     >
       {state.status === 'empty' ? (
         <EmptyState variant="folder" title="No folders yet" message="Group documents by purpose — travel, property, health." actionLabel="Create folder" onAction={() => setCreating(true)} />
+      ) : state.status === 'error' && !items.length ? (
+        <EmptyState variant="vault" title="Folders unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
       ) : (
         <View style={styles.grid}>
           {items.map((f) => (

@@ -93,6 +93,8 @@ export default function AdminUserDetailScreen({ navigation, route }) {
             Suspension blocks vault access on the next token refresh. The account keeps every sealed record.
           </Text>
         </View>
+      ) : state.status === 'error' ? (
+        <EmptyState variant="vault" title="User unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
       ) : null}
 
       <ConfirmDialog

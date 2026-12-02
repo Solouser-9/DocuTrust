@@ -40,7 +40,9 @@ export default function NotificationsScreen({ navigation }) {
           headerRight={markAllBtn}
           loading={state.status === 'loading' && !notifications.length}
       >
-        {notifications.length === 0 ? (
+        {state.status === 'error' && !notifications.length ? (
+            <EmptyState variant="vault" title="Alerts unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
+        ) : notifications.length === 0 ? (
             <EmptyState variant="vault" title="All caught up" message="You have no new notifications." />
         ) : (
             // FIXED: Safely map

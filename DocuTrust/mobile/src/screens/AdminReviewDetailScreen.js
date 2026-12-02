@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { palette } from '../core/theme/palette';
 import { spacing } from '../core/theme/spacing';
@@ -99,6 +99,8 @@ export default function AdminReviewDetailScreen({ navigation, route }) {
             </React.Fragment>
           )}
         </View>
+      ) : state.status === 'error' ? (
+        <EmptyState variant="vault" title="Review unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
       ) : null}
 
       <ConfirmDialog

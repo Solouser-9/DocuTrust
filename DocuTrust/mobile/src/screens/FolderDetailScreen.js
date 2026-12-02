@@ -37,7 +37,9 @@ export default function FolderDetailScreen({ navigation, route }) {
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
-      {(data.items || []).length ? (
+      {state.status === 'error' && !(data.items || []).length ? (
+        <EmptyState variant="vault" title="Folder unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
+      ) : (data.items || []).length ? (
         data.items.map((doc) => <FileTabCard key={String(doc.id)} doc={doc} onPress={() => navigation.navigate('DocumentDetail', { id: doc.id })} />)
       ) : (
         <EmptyState variant="folder" title="Empty drawer" message="Move documents here from their detail page." actionLabel="Upload here" onAction={() => navigation.navigate('UploadDocument')} />
