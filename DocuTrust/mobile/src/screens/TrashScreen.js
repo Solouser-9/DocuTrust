@@ -69,6 +69,8 @@ export default function TrashScreen({ navigation }) {
             </View>
         ) : state.status === 'empty' ? (
             <EmptyState variant="vault" title="Trash is empty" message="Deleted documents rest here until you restore or destroy them." />
+        ) : state.status === 'error' && !items.length ? (
+            <EmptyState variant="vault" title="Trash unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
         ) : (
             <View>
               <Text style={[type.caption, { marginBottom: spacing(3) }]}>Restoring returns a document to your active vault. Destroying removes its encrypted bytes for good.</Text>

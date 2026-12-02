@@ -98,6 +98,8 @@ export default function ShareDetailScreen({ navigation, route }) {
             <AppButton label="Delete share record" variant="ghost" onPress={() => setConfirm('remove')} />
           </View>
         </View>
+      ) : state.status === 'error' ? (
+        <EmptyState variant="share" title="Share unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
       ) : null}
 
       <ConfirmDialog

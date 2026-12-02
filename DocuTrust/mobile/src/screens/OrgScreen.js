@@ -80,9 +80,7 @@ export default function OrgScreen({ navigation }) {
               ))}
             </AppCard>
           ) : (
-            <AppCard>
-              <Text style={type.caption}>No members yet. Invite the first custodian or member.</Text>
-            </AppCard>
+            <EmptyState variant="folder" title="No members yet" message="Invite the first custodian or member." actionLabel="Invite member" onAction={() => navigation.navigate('InviteMember')} style={{ paddingVertical: spacing(4) }} />
           )}
 
           <View style={styles.actions}>

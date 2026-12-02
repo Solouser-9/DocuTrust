@@ -91,6 +91,8 @@ export default function VerificationDetailScreen({ navigation, route }) {
             </View>
           ) : null}
         </View>
+      ) : state.status === 'error' ? (
+        <EmptyState variant="check" title="Request unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
       ) : null}
     </Screen>
   );
