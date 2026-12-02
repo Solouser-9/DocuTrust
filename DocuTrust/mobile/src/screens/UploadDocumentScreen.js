@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { palette } from '../core/theme/palette';
+import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -37,12 +38,21 @@ export default function UploadDocumentScreen({ navigation }) {
 
     return (
         <Screen title="Seal a document" eyebrow="Upload" onBack={() => navigation.goBack()}>
+            {/* 1 · The file */}
             <AppCard>
-                <Text style={styles.eyebrow}>The file</Text>
+                <View style={styles.stepRow}>
+                    <Text style={styles.stepNum}>1</Text>
+                    <Text style={styles.stepTitle}>The file</Text>
+                </View>
                 {file ? (
-                    <View>
-                        <Text style={styles.fileName} numberOfLines={1}>{file.name || 'Selected file'}</Text>
-                        <Text style={type.caption}>{file.mimeType || 'Unknown type'}</Text>
+                    <View style={styles.fileRow}>
+                        <View style={styles.fileGlyph}>
+                            <View style={styles.fileGlyphBar} />
+                        </View>
+                        <View style={styles.fileMeta}>
+                            <Text style={styles.fileName} numberOfLines={1}>{file.name || 'Selected file'}</Text>
+                            <Text style={type.caption}>{file.mimeType || 'Unknown type'}</Text>
+                        </View>
                     </View>
                 ) : (
                     <Text style={type.caption}>PDF, PNG, JPEG, WEBP, DOC or DOCX. Up to 25 MB.</Text>
@@ -51,40 +61,54 @@ export default function UploadDocumentScreen({ navigation }) {
                 {state.fieldErrors.file ? <Text style={styles.error}>{state.fieldErrors.file}</Text> : null}
             </AppCard>
 
-            <View style={{ marginTop: spacing(4) }}>
+            {/* 2 · Details */}
+            <AppCard style={styles.groupCard}>
+                <View style={styles.stepRow}>
+                    <Text style={styles.stepNum}>2</Text>
+                    <Text style={styles.stepTitle}>Details</Text>
+                </View>
                 <AppInput label="Title" value={form.title} onChangeText={change('title')} error={state.fieldErrors.title} placeholder="Passport — 2031 renewal" />
                 <AppInput label="Description (optional)" value={form.description} onChangeText={change('description')} multiline error={state.fieldErrors.description} placeholder="Notes for future you." />
-            </View>
+            </AppCard>
 
-            <Text style={styles.eyebrow}>Document type</Text>
-            {/* Replaced ScrollView with a wrapping View */}
-            <View style={styles.chipWrap}>
-                {DOC_TYPES.map((t) => (
-                    <Chip key={t.value} label={t.label} active={form.docType === t.value} onPress={() => change('docType')(t.value)} />
-                ))}
-            </View>
+            {/* 3 · Classification */}
+            <AppCard style={styles.groupCard}>
+                <View style={styles.stepRow}>
+                    <Text style={styles.stepNum}>3</Text>
+                    <Text style={styles.stepTitle}>Classification</Text>
+                </View>
+                <Text style={styles.label}>Document type</Text>
+                <View style={styles.chipWrap}>
+                    {DOC_TYPES.map((t) => (
+                        <Chip key={t.value} label={t.label} active={form.docType === t.value} onPress={() => change('docType')(t.value)} />
+                    ))}
+                </View>
+                <Text style={styles.label}>Folder (optional)</Text>
+                <View style={styles.chipWrap}>
+                    <Chip label="No folder" active={!form.folderId} onPress={() => change('folderId')('')} />
+                    {folders.map((f) => (
+                        <Chip key={String(f.id)} label={f.name} active={String(form.folderId) === String(f.id)} onPress={() => change('folderId')(String(f.id))} />
+                    ))}
+                </View>
+            </AppCard>
 
-            <Text style={styles.eyebrow}>Folder (optional)</Text>
-            {/* Replaced ScrollView with a wrapping View */}
-            <View style={styles.chipWrap}>
-                <Chip label="No folder" active={!form.folderId} onPress={() => change('folderId')('')} />
-                {folders.map((f) => (
-                    <Chip key={String(f.id)} label={f.name} active={String(form.folderId) === String(f.id)} onPress={() => change('folderId')(String(f.id))} />
-                ))}
-            </View>
-
-            <AppInput label="Expiry date (optional)" value={form.expiresAt} onChangeText={change('expiresAt')} placeholder="2031-06-30" error={state.fieldErrors.expiresAt} hint="The real-world expiry printed on the document." />
-
-            <Text style={styles.eyebrow}>Remind me before expiry</Text>
-            <SegmentedTabs
-                options={REMINDER_CHOICES.map((d) => ({ value: String(d), label: `${d} d` }))}
-                value={String(form.reminderDays || 30)}
-                onChange={(v) => change('reminderDays')(Number(v))}
-                style={{ marginBottom: spacing(4) }}
-            />
+            {/* 4 · Expiry & reminders */}
+            <AppCard style={styles.groupCard}>
+                <View style={styles.stepRow}>
+                    <Text style={styles.stepNum}>4</Text>
+                    <Text style={styles.stepTitle}>Expiry & reminders</Text>
+                </View>
+                <AppInput label="Expiry date (optional)" value={form.expiresAt} onChangeText={change('expiresAt')} placeholder="2031-06-30" error={state.fieldErrors.expiresAt} hint="The real-world expiry printed on the document." />
+                <Text style={styles.label}>Remind me before expiry</Text>
+                <SegmentedTabs
+                    options={REMINDER_CHOICES.map((d) => ({ value: String(d), label: `${d} d` }))}
+                    value={String(form.reminderDays || 30)}
+                    onChange={(v) => change('reminderDays')(Number(v))}
+                />
+            </AppCard>
 
             {state.status === 'loading' ? (
-                <View style={{ marginBottom: spacing(3) }}>
+                <View style={styles.sealingRow}>
                     <Text style={type.caption}>Sealing…</Text>
                 </View>
             ) : null}
@@ -93,22 +117,56 @@ export default function UploadDocumentScreen({ navigation }) {
                 <EmptyState variant="vault" title="Upload failed" message={state.error} actionLabel="Try again" onAction={() => presenter.submit()} style={{ paddingVertical: spacing(3) }} />
             ) : null}
 
-            <AppButton label="Seal in the vault" variant="amber" loading={state.status === 'loading'} onPress={() => presenter.submit()} />
+            <AppButton label="Seal in the vault" variant="amber" loading={state.status === 'loading'} onPress={() => presenter.submit()} style={{ marginTop: spacing(3) }} />
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    eyebrow: { ...type.micro, marginBottom: spacing(2), marginTop: spacing(2) },
-    fileName: { fontSize: 15, fontWeight: '600', color: palette.ink },
-
-    // NEW STYLE: Flex wrap and gap for perfect pill spacing
+    groupCard: { marginTop: spacing(3) },
+    stepRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing(3) },
+    stepNum: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        backgroundColor: palette.cream,
+        color: palette.amberText,
+        fontSize: 12,
+        fontWeight: '700',
+        textAlign: 'center',
+        lineHeight: 22,
+        overflow: 'hidden',
+        marginRight: spacing(2),
+    },
+    stepTitle: { ...type.body, fontWeight: '700' },
+    label: { ...type.micro, marginBottom: spacing(1.5) },
     chipWrap: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: spacing(2),
-        marginBottom: spacing(4),
+        marginBottom: spacing(3),
     },
-
+    fileRow: { flexDirection: 'row', alignItems: 'center' },
+    fileGlyph: {
+        width: 38,
+        height: 46,
+        borderRadius: radius.input,
+        borderWidth: 1.5,
+        borderColor: palette.line,
+        backgroundColor: palette.cream,
+        marginRight: spacing(2.5),
+    },
+    fileGlyphBar: {
+        position: 'absolute',
+        bottom: 7,
+        left: 6,
+        right: 6,
+        height: 3,
+        borderRadius: 2,
+        backgroundColor: palette.amber,
+    },
+    fileMeta: { flex: 1, flexShrink: 1, minWidth: 0 },
+    fileName: { fontSize: 15, fontWeight: '600', color: palette.ink },
+    sealingRow: { marginBottom: spacing(3) },
     error: { color: palette.coralText, fontSize: 12.5, marginTop: spacing(1.5) },
 });

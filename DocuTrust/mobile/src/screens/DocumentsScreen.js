@@ -1,21 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { palette } from '../core/theme/palette';
+import { shadow } from '../core/theme/shadows';
 import { spacing } from '../core/theme/spacing';
+import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
 import { DocumentsListPresenter } from '../microservices/documents/presenters';
 import { STATUS_FILTERS, DOC_TYPES } from '../microservices/documents/model';
 import { usePullRefresh } from '../core/utils/usePullRefresh';
 import Screen from '../components/Screen';
+import SearchBar from '../components/SearchBar';
 import Chip from '../components/Chip';
 import FileTabCard from '../components/FileTabCard';
 import EmptyState from '../components/EmptyState';
+import AppCard from '../components/AppCard';
 import AppButton from '../components/AppButton';
 
 export default function DocumentsScreen({ navigation }) {
   const [state, presenter] = usePresenter(() => new DocumentsListPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.refresh());
   const [filters, setFilters] = useState(presenter.filters);
+  const [searchText, setSearchText] = useState('');
 
   // FIXED: Safely handle missing data
   const data = state.data || {};
@@ -38,6 +43,11 @@ export default function DocumentsScreen({ navigation }) {
     return f ? f.name : 'Folder';
   };
 
+  const goSearch = () => {
+    setSearchText('');
+    navigation.navigate('Search');
+  };
+
   return (
       <Screen
           title="The Vault"
@@ -46,33 +56,46 @@ export default function DocumentsScreen({ navigation }) {
           refreshing={refreshing}
           onRefresh={onRefresh}
       >
-        <View style={styles.searchWrap}>
-          <Chip label="Search titles" onPress={() => navigation.navigate('Search')} />
+        {/* Drive-style search entry point */}
+        <SearchBar value={searchText} onChangeText={setSearchText} onSubmit={goSearch} placeholder="Search the vault" />
+
+        {/* Quick destinations */}
+        <View style={styles.quickRow}>
           <Chip label="Folders" onPress={() => navigation.navigate('Folders')} />
           <Chip label="Trash" onPress={() => navigation.navigate('Trash')} />
         </View>
 
-        <View style={styles.chipRow}>
-          {STATUS_FILTERS.map((f) => (
-              <Chip key={f.value || 'all'} label={f.label} active={(filters.status || '') === f.value} onPress={() => setFilter('status')(f.value)} />
-          ))}
-        </View>
+        {/* Filters grouped into one card */}
+        <AppCard style={styles.filterCard}>
+          <Text style={styles.filterLabel}>Status</Text>
+          <View style={styles.chipRow}>
+            {STATUS_FILTERS.map((f) => (
+                <Chip key={f.value || 'all'} label={f.label} active={(filters.status || '') === f.value} onPress={() => setFilter('status')(f.value)} />
+            ))}
+          </View>
 
-        <View style={styles.chipRow}>
-          <Chip label="All types" active={!filters.type} onPress={() => setFilter('type')('')} />
-          {DOC_TYPES.slice(0, 8).map((t) => (
-              <Chip key={t.value} label={t.label} active={filters.type === t.value} onPress={() => setFilter('type')(t.value)} />
-          ))}
-        </View>
+          <Text style={styles.filterLabel}>Type</Text>
+          <View style={styles.chipRow}>
+            <Chip label="All types" active={!filters.type} onPress={() => setFilter('type')('')} />
+            {DOC_TYPES.slice(0, 8).map((t) => (
+                <Chip key={t.value} label={t.label} active={filters.type === t.value} onPress={() => setFilter('type')(t.value)} />
+            ))}
+          </View>
 
-        {folders.length ? (
-            <View style={styles.chipRow}>
-              <Chip label="No folder" active={!filters.folder} onPress={() => setFilter('folder')('')} />
-              {folders.map((f) => (
-                  <Chip key={String(f.id)} label={f.name} active={String(filters.folder) === String(f.id)} onPress={() => setFilter('folder')(String(f.id))} />
-              ))}
-            </View>
-        ) : null}
+          {folders.length ? (
+              <React.Fragment>
+                <Text style={styles.filterLabel}>Folder</Text>
+                <View style={[styles.chipRow, styles.chipRowLast]}>
+                  <Chip label="No folder" active={!filters.folder} onPress={() => setFilter('folder')('')} />
+                  {folders.map((f) => (
+                      <Chip key={String(f.id)} label={f.name} active={String(filters.folder) === String(f.id)} onPress={() => setFilter('folder')(String(f.id))} />
+                  ))}
+                </View>
+              </React.Fragment>
+          ) : null}
+        </AppCard>
+
+        <Text style={styles.resultCount}>{items.length} of {data.total || items.length} shown</Text>
 
         {state.status === 'error' ? (
             <EmptyState variant="vault" title="Could not open the vault" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
@@ -97,13 +120,14 @@ export default function DocumentsScreen({ navigation }) {
         )}
 
         {data.hasMore ? (
-            <AppButton label={`Load more (${(data.total || 0) - items.length} left)`} variant="ghost" loading={state.status === 'loading'} onPress={() => presenter.loadMore()} style={{ marginTop: spacing(2) }} />
+            <AppButton label={`Load more (${(data.total || 0) - items.length} left)`} variant="ghost" loading={state.status === 'loading'} onPress={() => presenter.loadMore()} style={styles.loadMore} />
         ) : null}
 
         <TouchableOpacity
             style={styles.fab}
             onPress={() => navigation.navigate('UploadDocument')}
             activeOpacity={0.8}
+            accessibilityLabel="Seal a new document"
         >
           <Text style={styles.fabText}>+</Text>
         </TouchableOpacity>
@@ -118,8 +142,13 @@ function relativeLabel(doc) {
 }
 
 const styles = StyleSheet.create({
-  searchWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginBottom: spacing(3) },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginTop: spacing(3) },
+  filterCard: { marginTop: spacing(3) },
+  filterLabel: { ...type.micro, fontSize: 10, marginBottom: spacing(1.5) },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginBottom: spacing(3) },
+  chipRowLast: { marginBottom: 0 },
+  resultCount: { ...type.micro, fontSize: 10, marginTop: spacing(3), marginBottom: spacing(2) },
+  loadMore: { marginTop: spacing(2) },
   fab: {
     position: 'absolute',
     bottom: spacing(6),
@@ -130,16 +159,13 @@ const styles = StyleSheet.create({
     backgroundColor: palette.amber,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 5,
+    ...shadow,
+    elevation: 6,
     zIndex: 10,
   },
   fabText: {
     fontSize: 28,
-    color: palette.ink,
+    color: '#FFFFFF',
     fontWeight: '300',
     marginTop: -2,
   },

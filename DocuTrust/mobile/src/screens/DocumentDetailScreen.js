@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { palette } from '../core/theme/palette';
+import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -11,6 +12,7 @@ import Screen from '../components/Screen';
 import AppCard from '../components/AppCard';
 import AppButton from '../components/AppButton';
 import StampBadge from '../components/StampBadge';
+import SectionHeader from '../components/SectionHeader';
 import ListItem from '../components/ListItem';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
@@ -34,56 +36,63 @@ export default function DocumentDetailScreen({ navigation, route }) {
     }
 
     const left = doc ? daysUntil(doc.expiresAt) : null;
+    const expired = left !== null && left <= 0;
     const showReviewBadge = doc && doc.reviewStatus === 'pending_review' && doc.status !== 'pending_review';
 
     return (
         <Screen title={doc ? doc.title : 'Document'} eyebrow={doc ? docTypeLabel(doc.docType) : ''} onBack={() => navigation.goBack()}>
             {doc ? (
                 <View style={styles.content}>
-                    <AppCard style={styles.documentCard}>
-                        <View style={styles.cardTop}>
-                            <Text style={styles.typeEyebrow}>{docTypeLabel(doc.docType)}</Text>
-                            <Text style={styles.fileTitle}>{doc.title}</Text>
-                        </View>
+                    {/* Hero: identity, status and the facts that matter */}
+                    <AppCard>
+                        <Text style={styles.typeEyebrow}>{docTypeLabel(doc.docType)}</Text>
+                        <Text style={styles.fileTitle}>{doc.title}</Text>
                         <View style={styles.stampRow}>
                             <StampBadge status={doc.status} />
                             {showReviewBadge ? <StampBadge status="pending_review" style={styles.reviewBadgeSpacer} /> : null}
                         </View>
+                        <Text style={styles.metaRow}>{formatBytes(doc.fileSize)} · sealed {formatDate(doc.createdAt)}</Text>
                         {doc.expiresAt ? (
-                            <Text style={styles.expiryNote}>
-                                {left !== null && left <= 0 ? 'Expired' : `Expires ${formatDate(doc.expiresAt)} — ${left} day${left === 1 ? '' : 's'}`}
+                            <Text style={[styles.expiryNote, expired && styles.expiryExpired]}>
+                                {expired ? 'Expired' : `Expires ${formatDate(doc.expiresAt)} — ${left} day${left === 1 ? '' : 's'}`}
                             </Text>
                         ) : (
                             <Text style={styles.expiryNote}>No expiry recorded for this document.</Text>
                         )}
                     </AppCard>
 
-                    <AppCard style={styles.metaCard}>
+                    {/* The record */}
+                    <SectionHeader eyebrow="The record" title="Details" />
+                    <AppCard style={styles.listCard}>
                         <ListItem title="Size" value right={<Text style={type.caption}>{formatBytes(doc.fileSize)}</Text>} />
                         <ListItem title="Folder" value right={<Text style={type.caption}>{doc.folderId ? 'Assigned' : 'Loose'}</Text>} />
                         <ListItem title="Uploaded" value right={<Text style={type.caption}>{formatDate(doc.createdAt)}</Text>} />
                         <ListItem title="Current version" value right={<Text style={type.caption}>{`v${doc.currentVersion || 1}`}</Text>} last />
                     </AppCard>
 
-                    <AppCard style={styles.fingerprintCard}>
+                    {/* Integrity */}
+                    <SectionHeader eyebrow="Integrity" title="Fingerprint" />
+                    <AppCard>
                         <Text style={styles.eyebrow}>SHA-256 fingerprint</Text>
                         <Text style={styles.hash} numberOfLines={2}>{doc.sha256 || '—'}</Text>
                         <AppButton label="Copy fingerprint" variant="ghost" small onPress={() => presenter.copyHash()} style={styles.copyButton} />
                     </AppCard>
 
-                    {/* Primary Actions */}
+                    {/* Primary actions */}
+                    <SectionHeader eyebrow="Take action" title="Share & verify" />
                     <View style={styles.actions}>
                         <AppButton label="Share" variant="amber" small onPress={() => navigation.navigate('CreateShare', { documentId: doc.id })} style={styles.actionButton} />
                         <AppButton label="Verify" variant="solid" small onPress={() => navigation.navigate('CreateVerification', { documentId: doc.id })} style={styles.actionButton} />
                         <AppButton label="Save" variant="ghost" small loading={state.working} onPress={() => presenter.download()} style={styles.actionButton} />
                     </View>
 
-                    {/* Secondary Actions */}
-                    <View style={styles.actions}>
-                        <AppButton label="Versions" variant="ghost" small onPress={() => navigation.navigate('Versions', { id: doc.id })} style={styles.actionButton} />
-                        <AppButton label="History" variant="ghost" small onPress={() => navigation.navigate('History', { id: doc.id })} style={styles.actionButton} />
-                        <AppButton label="Edit" variant="ghost" small onPress={() => navigation.navigate('EditDocument', { id: doc.id })} style={styles.actionButton} />
-                    </View>
+                    {/* Lifecycle management */}
+                    <SectionHeader eyebrow="Lifecycle" title="Manage" />
+                    <AppCard style={styles.listCard}>
+                        <ListItem title="Versions" subtitle="Every sealed snapshot" onPress={() => navigation.navigate('Versions', { id: doc.id })} />
+                        <ListItem title="History" subtitle="Opens, shares and checks" onPress={() => navigation.navigate('History', { id: doc.id })} />
+                        <ListItem title="Edit details" subtitle="Title, folder and expiry" onPress={() => navigation.navigate('EditDocument', { id: doc.id })} last />
+                    </AppCard>
 
                     <AppButton label="Move to trash" variant="coral" small onPress={() => setConfirmTrash(true)} style={styles.trashButton} />
                 </View>
@@ -107,24 +116,17 @@ export default function DocumentDetailScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
     content: { paddingBottom: spacing(20) },
-    cardTop: { flexDirection: 'column', alignItems: 'flex-start' },
-    typeEyebrow: { ...type.micro, marginBottom: spacing(1) },
-    fileTitle: { fontFamily: SERIF, fontSize: 20, fontWeight: '700', color: palette.ink },
+    typeEyebrow: { ...type.micro, color: palette.amberText, marginBottom: spacing(1) },
+    fileTitle: { fontFamily: SERIF, fontSize: 22, fontWeight: '700', color: palette.ink, lineHeight: 28 },
     stampRow: { flexDirection: 'row', marginTop: spacing(3) },
-    expiryNote: { ...type.caption, marginTop: spacing(3) },
-    documentCard: { overflow: 'hidden', borderRadius: 18 },
-    metaCard: { marginTop: spacing(3), padding: 0 },
-    fingerprintCard: { marginTop: spacing(3) },
+    metaRow: { ...type.caption, marginTop: spacing(2.5), fontWeight: '500' },
+    expiryNote: { ...type.caption, marginTop: spacing(2.5) },
+    expiryExpired: { color: palette.coralText, fontWeight: '600' },
+    listCard: { padding: 0 },
     eyebrow: { ...type.micro, marginBottom: spacing(1.5) },
-    hash: { ...mono, backgroundColor: palette.cream, borderRadius: 8, padding: spacing(2.5), marginBottom: spacing(2.5) },
+    hash: { ...mono, backgroundColor: palette.cream, borderRadius: radius.input, padding: spacing(2.5), marginBottom: spacing(2.5) },
     copyButton: { alignSelf: 'flex-start' },
-
-    // FIXED BUTTON SPACING
-    actions: {
-        flexDirection: 'row',
-        marginTop: spacing(3),
-        gap: spacing(2), // Replaces manual margin spacers for perfect alignment
-    },
+    actions: { flexDirection: 'row', gap: spacing(2) },
     actionButton: { flex: 1 },
     trashButton: { marginTop: spacing(5), marginBottom: spacing(3) },
     reviewBadgeSpacer: { marginLeft: spacing(2) },
