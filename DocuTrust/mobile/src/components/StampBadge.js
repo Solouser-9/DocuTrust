@@ -23,11 +23,19 @@ const TONES = {
   info: 'slate',
 };
 
-// Notary-stamp status badge: rotated, dashed ring, letterspaced uppercase.
+// Dashed-ring status badge (kept as the product's verification signature);
+// text colour is now mapped per tone for WCAG AA on the cream fill.
+const TEXT_BY_TONE = {
+  amber: palette.amberText,
+  sage: palette.sageText,
+  coral: palette.coralText,
+  slate: palette.slate,
+};
+
 export default function StampBadge({ status, label, tone, small, style }) {
   const key = tone || TONES[status] || 'slate';
   const color = palette[key] || palette.slate;
-  const textColor = key === 'amber' ? palette.amberText : key === 'slate' ? palette.slate : palette.ink;
+  const textColor = TEXT_BY_TONE[key] || palette.ink;
   const text = (label || String(status || '').replace(/_/g, ' ') || '').toUpperCase();
   return (
     <View style={[styles.stamp, small && styles.small, { borderColor: color }, style]}>

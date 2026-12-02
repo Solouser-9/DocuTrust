@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: palette.paper,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: palette.line,
     borderRadius: radius.input,
     paddingHorizontal: spacing(3),
