@@ -31,7 +31,7 @@ export default function CreateVerificationScreen({ navigation, route }) {
   const change = (key) => (value) => presenter.setField(key, value);
 
   return (
-    <Screen title="Mint a proof" eyebrow="Verification request" onBack={() => navigation.goBack()}>
+    <Screen title="Mint a proof" eyebrow="Verification request" onBack={() => navigation.goBack()} loading={state.status === 'loading' && !(data.docs || []).length}>
       {!(data.docs || []).length ? (
         <EmptyState variant="folder" title="No active documents" message="Verifications are minted from active documents only." />
       ) : (

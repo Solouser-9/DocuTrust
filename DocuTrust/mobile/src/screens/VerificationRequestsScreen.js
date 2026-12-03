@@ -41,6 +41,8 @@ export default function VerificationRequestsScreen({ navigation }) {
           actionLabel="New request"
           onAction={() => navigation.navigate('CreateVerification')}
         />
+      ) : state.status === 'error' && !items.length ? (
+        <EmptyState variant="vault" title="Requests unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
       ) : (
         <View>
           {items.map((request) => (

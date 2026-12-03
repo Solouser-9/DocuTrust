@@ -10,6 +10,7 @@ import SearchBar from '../components/SearchBar';
 import Chip from '../components/Chip';
 import FileTabCard from '../components/FileTabCard';
 import EmptyState from '../components/EmptyState';
+import SkeletonRow from '../components/SkeletonRow';
 import SectionHeader from '../components/SectionHeader';
 
 // Live search with locally-remembered recent queries.
@@ -41,7 +42,11 @@ export default function SearchScreen({ navigation }) {
         </View>
       ) : null}
 
-      {state.status === 'loading' ? null : state.status === 'empty' ? (
+      {state.status === 'loading' ? (
+        <View>
+          {[0, 1, 2, 3].map((i) => <SkeletonRow key={i} />)}
+        </View>
+      ) : state.status === 'empty' ? (
         <EmptyState variant="search" title={`Nothing for “${data.term}”`} message="Search matches document titles. Try fewer words." />
       ) : state.status === 'error' ? (
         <EmptyState variant="vault" title="Search failed" message={state.error} actionLabel="Try again" onAction={() => presenter.search()} />

@@ -21,7 +21,7 @@ export default function HelpScreen({ navigation }) {
   }, [presenter]);
 
   return (
-    <Screen title="Help" eyebrow="How the vault works" onBack={() => navigation.goBack()}>
+    <Screen title="Help" eyebrow="How the vault works" onBack={() => navigation.goBack()} loading={state.status === 'loading' && !(data.faq || []).length}>
       <View>
         {(data.faq || []).map((item, i) => {
           const open = data.openIndex === i;

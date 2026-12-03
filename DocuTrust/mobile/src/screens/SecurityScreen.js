@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { palette } from '../core/theme/palette';
 import { spacing } from '../core/theme/spacing';
 import { mono, type } from '../core/theme/typography';
@@ -16,6 +16,8 @@ import AppButton from '../components/AppButton';
 import StampBadge from '../components/StampBadge';
 import ListItem from '../components/ListItem';
 import CodeBoxes from '../components/CodeBoxes';
+import SkeletonRow from '../components/SkeletonRow';
+import EmptyState from '../components/EmptyState';
 
 export default function SecurityScreen({ navigation }) {
   const [state, presenter] = usePresenter(() => new SecurityPresenter(navigation));
@@ -124,19 +126,13 @@ export default function SecurityScreen({ navigation }) {
         <AppCard style={{ marginTop: spacing(3), padding: 0 }}>
           <Text style={[styles.eyebrow, { paddingHorizontal: spacing(4), paddingTop: spacing(3.5) }]}>Active sessions</Text>
           {sessionsLoading ? (
-              <View style={styles.sessionsState}>
-                <ActivityIndicator color={palette.amberText} />
-                <Text style={[type.caption, { marginTop: spacing(2) }]}>Loading active sessions…</Text>
+              <View style={styles.sessionsSkeleton}>
+                {[0, 1, 2].map((i) => <SkeletonRow key={i} height={72} />)}
               </View>
           ) : sessionsError ? (
-              <View style={styles.sessionsState}>
-                <Text style={styles.sessionsNoticeText}>Couldn’t load active sessions. Please try again.</Text>
-                <AppButton label="Try again" variant="ghost" small onPress={() => presenter.loadSessions()} style={{ marginTop: spacing(2) }} />
-              </View>
+              <EmptyState variant="vault" title="Sessions unavailable" message={sessionsError} actionLabel="Try again" onAction={() => presenter.loadSessions()} style={styles.sessionsEmpty} />
           ) : sessions.length === 0 ? (
-              <View style={styles.sessionsState}>
-                <Text style={styles.sessionsNoticeText}>No active sessions found.</Text>
-              </View>
+              <EmptyState variant="check" title="No active sessions" message="New sign-ins will appear here with their device and IP." style={styles.sessionsEmpty} />
           ) : (
               <View style={styles.sessionList}>
                 {sessions.map((session, index) => (
@@ -178,17 +174,8 @@ const styles = StyleSheet.create({
   copy: { color: palette.amberText, fontWeight: '700', fontSize: 13, marginLeft: spacing(2.5) },
   row: { flexDirection: 'row', marginTop: spacing(1) },
   error: { color: palette.coralText, fontSize: 13, marginBottom: spacing(2) },
-  sessionsState: {
-    backgroundColor: palette.cream,
-    borderColor: palette.line,
-    borderWidth: 1,
-    borderRadius: 10,
-    marginHorizontal: spacing(4),
-    marginBottom: spacing(3.5),
-    padding: spacing(3),
-    alignItems: 'center',
-  },
-  sessionsNoticeText: { ...type.caption, color: palette.ink, lineHeight: 20 },
+  sessionsSkeleton: { paddingHorizontal: spacing(2), paddingBottom: spacing(1.5) },
+  sessionsEmpty: { paddingVertical: spacing(4) },
   sessionList: { paddingHorizontal: spacing(4), paddingBottom: spacing(1) },
   sessionRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing(3) },
   sessionDivider: { borderBottomWidth: 1, borderBottomColor: palette.line },

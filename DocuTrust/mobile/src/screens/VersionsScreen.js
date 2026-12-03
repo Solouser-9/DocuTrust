@@ -34,6 +34,8 @@ export default function VersionsScreen({ navigation, route }) {
       >
         {state.status === 'empty' ? (
             <EmptyState variant="vault" title="No versions yet" message="The first sealed file becomes version 1." />
+        ) : state.status === 'error' && !versions.length ? (
+            <EmptyState variant="vault" title="Versions unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
         ) : (
             versions.map((v) => {
               const n = presenter.num(v);

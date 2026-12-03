@@ -12,6 +12,7 @@ import Screen from '../components/Screen';
 import AppButton from '../components/AppButton';
 import AppCard from '../components/AppCard';
 import ListItem from '../components/ListItem';
+import SkeletonRow from '../components/SkeletonRow';
 
 // The verdict card: giant rotated stamp, then the proof summary.
 export default function PublicVerifyResultScreen({ navigation, route }) {
@@ -33,7 +34,11 @@ export default function PublicVerifyResultScreen({ navigation, route }) {
       eyebrow="Sealed proof"
       onBack={navigation.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
     >
-      {state.status === 'loading' ? null : (
+      {state.status === 'loading' ? (
+        <View>
+          {[0, 1, 2].map((i) => <SkeletonRow key={i} height={88} />)}
+        </View>
+      ) : (
         <View>
           <View style={styles.verdictWrap}>
             <View style={[styles.verdict, { borderColor: colors[tone] }]}>

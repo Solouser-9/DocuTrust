@@ -111,9 +111,7 @@ export default function DashboardScreen({ navigation }) {
               })}
             </ScrollView>
         ) : (
-            <AppCard style={styles.emptyCard}>
-              <Text style={[type.caption, styles.emptyCardText]}>Nothing near expiry in the next 30 days.</Text>
-            </AppCard>
+            <EmptyState variant="vault" title="Nothing near expiry" message="No document expires in the next 30 days - every seal is comfortably dated." style={{ paddingVertical: spacing(3) }} />
         )}
 
         <SectionHeader eyebrow="Recent activity" title="Latest additions" actionLabel="Vault" onAction={() => navigation.navigate('Documents')} />
@@ -186,19 +184,6 @@ const styles = StyleSheet.create({
   expiringStripContent: {
     paddingHorizontal: spacing(4),
     paddingBottom: 1,
-  },
-  emptyCard: {
-    width: '100%',
-    height: 100,
-    backgroundColor: palette.paper,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: palette.line,
-    padding: spacing(3),
-    justifyContent: 'center',
-  },
-  emptyCardText: {
-    marginTop: spacing(1),
   },
   fab: {
     position: 'absolute',
