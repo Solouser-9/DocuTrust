@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -16,6 +16,7 @@ import EmptyState from '../components/EmptyState';
 
 // Registrar ledger: every document on the platform, strictly read-only.
 export default function AdminDocumentsScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new AdminDocumentsPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const [term, setTerm] = useState('');
@@ -73,7 +74,7 @@ export default function AdminDocumentsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   searchBar: { marginBottom: spacing(3) },
   loadMore: { marginTop: spacing(2) },
   footerText: { marginTop: spacing(3) },

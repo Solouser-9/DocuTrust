@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -18,6 +18,7 @@ import EmptyState from '../components/EmptyState';
 
 // Registrar stewardship over one account: identity, stamps, suspend/activate.
 export default function AdminUserDetailScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const id = (route && route.params && route.params.id) || null;
   const [state, presenter] = usePresenter(() => new AdminUserDetailPresenter(navigation));
   const [confirmStatus, setConfirmStatus] = useState(null); // 'suspended' | 'active'
@@ -114,7 +115,7 @@ export default function AdminUserDetailScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginTop: spacing(2) },
   name: { fontFamily: SERIF, fontSize: 20, fontWeight: '700', color: palette.ink, marginBottom: 2 },
   stampRow: { flexDirection: 'row', marginTop: spacing(2), flexWrap: 'wrap' },

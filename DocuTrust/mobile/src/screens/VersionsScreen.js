@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -14,6 +14,7 @@ import StampBadge from '../components/StampBadge';
 import EmptyState from '../components/EmptyState';
 
 export default function VersionsScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const id = (route && route.params && route.params.id) || null;
   const [state, presenter] = usePresenter(() => new VersionsPresenter(navigation));
   const data = state.data || { versions: [], doc: null };
@@ -87,7 +88,7 @@ export default function VersionsScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing(2) },
   version: { fontFamily: SERIF, fontSize: 22, fontWeight: '700', color: palette.ink },
   hash: { ...mono, fontSize: 11.5, marginBottom: spacing(1) },

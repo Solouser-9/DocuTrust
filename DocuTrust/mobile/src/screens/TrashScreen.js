@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -13,6 +13,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
 export default function TrashScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new TrashPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const [pending, setPending] = useState(null);
@@ -103,7 +104,7 @@ export default function TrashScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   row: { flexDirection: 'row', marginBottom: spacing(3.5), paddingHorizontal: spacing(1) },
   otpInput: {
     borderWidth: 1,

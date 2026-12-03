@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
@@ -18,7 +18,9 @@ export default function AppInput({
   autoCapitalize = 'none',
   style,
 }) {
-  const [hidden, setHidden] = useState(!!secure);
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const idden, setHidden] = useState(!!secure);
   const inputRef = useRef(null);
   return (
     <View style={[styles.wrap, style]}>
@@ -52,7 +54,7 @@ export default function AppInput({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   wrap: { marginBottom: spacing(4) },
   label: { ...type.micro, marginBottom: spacing(1.5) },
   field: {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
@@ -17,6 +17,7 @@ import SegmentedTabs from '../components/SegmentedTabs';
 import EmptyState from '../components/EmptyState';
 
 export default function UploadDocumentScreen({ navigation }) {
+    const styles = useThemedStyles(makeStyles);
     const [state, presenter] = usePresenter(() => new UploadDocumentPresenter(navigation));
     const form = (state.data && state.data.form) || presenter.form;
     const folders = (state.data && state.data.folders) || presenter.folders;
@@ -122,7 +123,7 @@ export default function UploadDocumentScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
     groupCard: { marginTop: spacing(3) },
     stepRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing(3) },
     stepNum: {

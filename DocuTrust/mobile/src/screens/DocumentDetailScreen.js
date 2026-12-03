@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
@@ -18,6 +18,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
 export default function DocumentDetailScreen({ navigation, route }) {
+    const styles = useThemedStyles(makeStyles);
     const id = (route && route.params && route.params.id) || null;
     const [state, presenter] = usePresenter(() => new DocumentDetailPresenter(navigation));
     const [confirmTrash, setConfirmTrash] = useState(false);
@@ -114,7 +115,7 @@ export default function DocumentDetailScreen({ navigation, route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
     content: { paddingBottom: spacing(20) },
     typeEyebrow: { ...type.micro, color: palette.amberText, marginBottom: spacing(1) },
     fileTitle: { fontFamily: SERIF, fontSize: 22, fontWeight: '700', color: palette.ink, lineHeight: 28 },

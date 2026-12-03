@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 
 function LensGlyph() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.glyphWrap}>
       <View style={styles.lensRing} />
@@ -14,6 +15,8 @@ function LensGlyph() {
 }
 
 export default function SearchBar({ value, onChangeText, placeholder = 'Search the vault', onSubmit, autoFocus, style }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.bar, style]}>
       <LensGlyph />
@@ -38,7 +41,7 @@ export default function SearchBar({ value, onChangeText, placeholder = 'Search t
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

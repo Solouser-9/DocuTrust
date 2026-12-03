@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { mono, type } from '../core/theme/typography';
 import { formatDate } from '../core/utils/formatters';
@@ -20,6 +20,7 @@ import SkeletonRow from '../components/SkeletonRow';
 import EmptyState from '../components/EmptyState';
 
 export default function SecurityScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new SecurityPresenter(navigation));
   const [code, setCode] = useState('');
   const inputRef = useRef(null);
@@ -164,7 +165,7 @@ export default function SecurityScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center' },
   eyebrow: { ...type.micro, marginBottom: spacing(2) },
   secretRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing(3) },

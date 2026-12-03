@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -11,6 +11,7 @@ import CodeBoxes from '../components/CodeBoxes';
 import Screen from '../components/Screen';
 
 export default function VerifyOtpScreen({ navigation, route }) {
+    const styles = useThemedStyles(makeStyles);
     const [state, presenter] = usePresenter(() => new VerifyOtpPresenter(navigation));
     const email = (route && route.params && route.params.email) || '';
     const code = (state.data && state.data.code) || '';
@@ -37,7 +38,7 @@ export default function VerifyOtpScreen({ navigation, route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
     eyebrow: { ...type.micro, color: palette.amberText, marginBottom: spacing(2) },
     body: { ...type.body, lineHeight: 24, marginBottom: spacing(4) },
     email: { color: palette.ink, fontWeight: '700' },

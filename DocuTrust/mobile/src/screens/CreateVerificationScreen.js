@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -19,6 +19,7 @@ const WINDOWS = [
 ];
 
 export default function CreateVerificationScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const preselect = (route && route.params && route.params.documentId) || '';
   const [state, presenter] = usePresenter(() => new VerificationCreatePresenter(navigation));
   const data = state.data || { docs: [], form: presenter.form };
@@ -62,7 +63,7 @@ export default function CreateVerificationScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   eyebrow: { ...type.micro, marginBottom: spacing(2) },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing(3) },
   error: { color: palette.coralText, fontSize: 12.5, marginBottom: spacing(2) },

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -15,6 +15,7 @@ import SectionHeader from '../components/SectionHeader';
 
 // Live search with locally-remembered recent queries.
 export default function SearchScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new SearchPresenter(navigation));
   const data = state.data || { recent: [], term: '', items: [] };
 
@@ -60,7 +61,7 @@ export default function SearchScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   count: { ...type.micro, marginBottom: spacing(2.5) },
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -12,6 +12,7 @@ import StampBadge from '../components/StampBadge';
 
 // Accordion FAQ from real product knowledge + live /api/meta about-card.
 export default function HelpScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new HelpPresenter(navigation));
   const data = state.data || { faq: [], openIndex: -1 };
   const meta = data.meta;
@@ -53,7 +54,7 @@ export default function HelpScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   card: { marginBottom: spacing(2.5) },
   cardOpen: { borderColor: palette.amber },
   question: { fontSize: 14.5, fontWeight: '600', color: palette.ink },

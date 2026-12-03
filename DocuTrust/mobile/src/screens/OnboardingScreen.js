@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Dimensions, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
@@ -15,7 +15,9 @@ const ONBOARDING_KEY = 'onboardingCompleted';
 
 // Slide illustrations — pure RN views, no image assets or new deps.
 // Vault.io-modern: near-white canvas, cream tiles, ONE royal-blue accent.
-const WelcomeArt = () => (
+const WelcomeArt = () => {
+  const styles = useThemedStyles(makeStyles);
+  return (
   <View style={styles.artTile}>
     <View style={styles.docSheet}>
       <View style={[styles.docLine, { width: 44 }]} />
@@ -27,8 +29,11 @@ const WelcomeArt = () => (
     </View>
   </View>
 );
+};
 
-const FeaturesArt = () => (
+const FeaturesArt = () => {
+  const styles = useThemedStyles(makeStyles);
+  return (
   <View style={styles.artTile}>
     <View style={styles.listCard}>
       {[0, 1, 2].map((i) => (
@@ -40,8 +45,11 @@ const FeaturesArt = () => (
     </View>
   </View>
 );
+};
 
-const SecurityArt = () => (
+const SecurityArt = () => {
+  const styles = useThemedStyles(makeStyles);
+  return (
   <View style={styles.artTile}>
     <View style={styles.lockShackle} />
     <View style={styles.lockBody}>
@@ -49,6 +57,7 @@ const SecurityArt = () => (
     </View>
   </View>
 );
+};
 
 // Three-slide carousel: Welcome -> Features -> Security. Each slide pairs an
 // illustration with a serif title and body copy; dots mark progress.
@@ -76,6 +85,7 @@ const SLIDES = [
 // Finishing (Skip or Get started) marks onboardingCompleted in AsyncStorage so
 // the flow never shows again, then hands off to the presenter (Login replace).
 export default function OnboardingScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const presenter = usePresenter(() => new OnboardingPresenter(navigation))[1];
   const [index, setIndex] = useState(0);
   const listRef = useRef(null);
@@ -140,7 +150,7 @@ export default function OnboardingScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.parchment },
   skipRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing(4), paddingTop: spacing(2) },
   skip: { color: palette.slate, fontSize: 14, fontWeight: '600' },

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
@@ -18,6 +18,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
 export default function ShareDetailScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const id = (route && route.params && route.params.id) || null;
   const [state, presenter] = usePresenter(() => new ShareDetailPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load(id));
@@ -130,7 +131,7 @@ export default function ShareDetailScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing(1.5) },
   title: { fontFamily: SERIF, fontSize: 18, fontWeight: '700', color: palette.ink, flex: 1, marginRight: spacing(2) },
   eyebrow: { ...type.micro, marginBottom: spacing(2) },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import AppButton from './AppButton';
@@ -8,6 +8,8 @@ import AppButton from './AppButton';
 // Line-art empty states drawn with plain Views (no images): vault, folder,
 // bell, search, share and check variants.
 function Art({ variant }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const line = palette.slate;
   if (variant === 'vault') {
     return (
@@ -63,6 +65,7 @@ function Art({ variant }) {
 }
 
 export default function EmptyState({ variant = 'vault', title, message, actionLabel, onAction, style }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.wrap, style]}>
       <Art variant={variant} />
@@ -75,7 +78,7 @@ export default function EmptyState({ variant = 'vault', title, message, actionLa
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   wrap: { alignItems: 'center', paddingVertical: spacing(10), paddingHorizontal: spacing(4) },
   artBox: { height: 64, width: 72, marginBottom: spacing(3), alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: SERIF, fontSize: 17, fontWeight: '700', color: palette.ink, textAlign: 'center' },

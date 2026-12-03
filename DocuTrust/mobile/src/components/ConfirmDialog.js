@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
 
 import React from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
@@ -80,6 +80,7 @@ export default function ConfirmDialog({
                                         onConfirm,
                                         onCancel,
                                       }) {
+  const styles = useThemedStyles(makeStyles);
   return (
       <Modal
           transparent
@@ -109,7 +110,7 @@ export default function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   scrim: { flex: 1, backgroundColor: palette.scrim, alignItems: 'center', justifyContent: 'center', padding: spacing(5) },
   sheet: {
     backgroundColor: palette.paper,

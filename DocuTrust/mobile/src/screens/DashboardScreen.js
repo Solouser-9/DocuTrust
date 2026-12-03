@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { shadow } from '../core/theme/shadows';
 import { spacing } from '../core/theme/spacing';
@@ -27,6 +27,8 @@ function greeting() {
 }
 
 export default function DashboardScreen({ navigation }) {
+  const { palette, scheme } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new DashboardPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
 
@@ -139,13 +141,15 @@ export default function DashboardScreen({ navigation }) {
             activeOpacity={0.8}
             accessibilityLabel="Seal a new document"
         >
-          <Text style={styles.fabText}>+</Text>
+          {/* White on blue-500 would be 3.7:1 in dark, so the glyph flips to
+              parchment (5.1:1) — same treatment as AppButton's dark CTA. */}
+          <Text style={[styles.fabText, { color: scheme === 'dark' ? palette.parchment : '#FFFFFF' }]}>+</Text>
         </TouchableOpacity>
       </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   screenRoot: { flex: 1 },
   heroCard: { marginBottom: spacing(2) },
   heroEyebrow: { ...type.micro, color: palette.amberText, marginBottom: spacing(1) },

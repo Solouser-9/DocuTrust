@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -10,6 +10,7 @@ import AppInput from '../components/AppInput';
 import Screen from '../components/Screen';
 
 export default function ForgotPasswordScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new ForgotPasswordPresenter(navigation));
   const [email, setEmail] = useState('');
   const sent = state.status === 'success' && state.data && state.data.sent;
@@ -53,7 +54,7 @@ export default function ForgotPasswordScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   body: { ...type.body, lineHeight: 24, marginBottom: spacing(2) },
   strong: { fontWeight: '700', color: palette.ink },
   error: { color: palette.coralText, fontSize: 13, marginBottom: spacing(2) },

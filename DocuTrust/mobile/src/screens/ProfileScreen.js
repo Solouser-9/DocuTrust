@@ -1,7 +1,7 @@
 import React, { useCallback, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -18,6 +18,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { AuthStore } from '../core/store/AuthStore';
 
 export default function ProfileScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new ProfilePresenter(navigation));
   const [confirmLogout, setConfirmLogout] = useState(false);
   const session = useSyncExternalStore(AuthStore.subscribe, AuthStore.getState, AuthStore.getState);
@@ -90,7 +91,7 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginTop: spacing(2) },
   name: { fontFamily: SERIF, fontSize: 20, fontWeight: '700', color: palette.ink, marginBottom: 2 },
 });

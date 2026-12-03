@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -15,6 +15,7 @@ import CodeBoxes from '../components/CodeBoxes';
 const SCORE_LABELS = ['Too weak', 'Weak', 'Fair', 'Strong', 'Vault-grade'];
 
 export default function ChangePasswordScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new ChangePasswordPresenter(navigation));
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [otp, setOtp] = useState('');
@@ -60,7 +61,7 @@ export default function ChangePasswordScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   body: { ...type.body, lineHeight: 24, marginBottom: spacing(4) },
   label: { ...type.micro, marginBottom: spacing(2) },
   meterRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing(4) },

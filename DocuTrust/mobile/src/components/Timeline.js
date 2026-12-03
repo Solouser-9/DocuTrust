@@ -1,12 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { formatDateTime } from '../core/utils/formatters';
 
 // Vertical audit trail: 3px rail, 10px dot markers, serif dates.
 export default function Timeline({ items }) {
+  const styles = useThemedStyles(makeStyles);
   if (!items || !items.length) return null;
   return (
     <View>
@@ -27,7 +28,7 @@ export default function Timeline({ items }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   row: { flexDirection: 'row', minHeight: 56 },
   rail: { width: 16, alignItems: 'center' },
   dot: {

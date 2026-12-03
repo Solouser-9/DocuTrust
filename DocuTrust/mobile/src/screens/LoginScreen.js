@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
@@ -12,6 +12,7 @@ import AppInput from '../components/AppInput';
 import AppCard from '../components/AppCard';
 
 export default function LoginScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new LoginPresenter(navigation));
   const [form, setForm] = useState({ email: '', password: '' });
 
@@ -98,7 +99,7 @@ export default function LoginScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.parchment },
   keyboard: { flex: 1 },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing(5), paddingVertical: spacing(4) },

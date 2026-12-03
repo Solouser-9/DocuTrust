@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { shadow } from '../core/theme/shadows';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
@@ -17,6 +17,8 @@ import AppCard from '../components/AppCard';
 import AppButton from '../components/AppButton';
 
 export default function DocumentsScreen({ navigation }) {
+  const { palette, scheme } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new DocumentsListPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.refresh());
   const [filters, setFilters] = useState(presenter.filters);
@@ -129,7 +131,9 @@ export default function DocumentsScreen({ navigation }) {
             activeOpacity={0.8}
             accessibilityLabel="Seal a new document"
         >
-          <Text style={styles.fabText}>+</Text>
+          {/* White on blue-500 would be 3.7:1 in dark, so the glyph flips to
+              parchment (5.1:1) — same treatment as AppButton's dark CTA. */}
+          <Text style={[styles.fabText, { color: scheme === 'dark' ? palette.parchment : '#FFFFFF' }]}>+</Text>
         </TouchableOpacity>
       </Screen>
   );
@@ -141,7 +145,7 @@ function relativeLabel(doc) {
   return 'Active';
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginTop: spacing(3) },
   filterCard: { marginTop: spacing(3) },
   filterLabel: { ...type.micro, fontSize: 10, marginBottom: spacing(1.5) },

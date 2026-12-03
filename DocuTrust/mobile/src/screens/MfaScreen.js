@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -10,6 +10,7 @@ import Screen from '../components/Screen';
 import CodeBoxes from '../components/CodeBoxes';
 
 export default function MfaScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new MfaPresenter(navigation));
   const code = (state.data && state.data.code) || '';
   const pendingEmail = (route && route.params && route.params.email) || '';
@@ -81,7 +82,7 @@ export default function MfaScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   body: { ...type.body, lineHeight: 24, marginBottom: spacing(4) },
   error: { color: palette.coralText, fontSize: 13, marginBottom: spacing(2) },
 });

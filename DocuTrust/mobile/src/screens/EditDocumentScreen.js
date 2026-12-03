@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -13,6 +13,7 @@ import Chip from '../components/Chip';
 import SegmentedTabs from '../components/SegmentedTabs';
 
 export default function EditDocumentScreen({ navigation, route }) {
+    const styles = useThemedStyles(makeStyles);
     const id = (route && route.params && route.params.id) || null;
     const [state, presenter] = usePresenter(() => new EditDocumentPresenter(navigation));
     const data = state.data || {};
@@ -54,7 +55,7 @@ export default function EditDocumentScreen({ navigation, route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
     eyebrow: { ...type.micro, marginBottom: spacing(2) },
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginBottom: spacing(4) },
     error: { color: palette.coralText, fontSize: 13, marginBottom: spacing(2) },

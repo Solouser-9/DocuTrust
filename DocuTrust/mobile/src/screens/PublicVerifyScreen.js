@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { mono, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -14,6 +14,7 @@ import SkeletonRow from '../components/SkeletonRow';
 
 // Public screen: paste a token, or arrive here from a docutrust://verify deep link.
 export default function PublicVerifyScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new PublicVerifyPresenter(navigation));
   const deepLinkToken = (route && route.params && route.params.token) || '';
   const value = (state.data && state.data.token) || deepLinkToken;
@@ -61,6 +62,6 @@ export default function PublicVerifyScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   body: { ...type.body, lineHeight: 24, marginBottom: spacing(4) },
 });

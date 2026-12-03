@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { spacing } from '../core/theme/spacing';
+import { useThemedStyles } from '../core/theme/ThemeProvider';
 import { usePresenter } from '../mvp/usePresenter';
 import { AdminAuditPresenter } from '../microservices/admin/presenters';
 import { AUDIT_ACTIONS } from '../microservices/admin/model';
@@ -13,6 +14,7 @@ import EmptyState from '../components/EmptyState';
 
 // Append-only platform trail: action filter chips feeding Timeline rows.
 export default function AdminAuditLogsScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new AdminAuditPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const [action, setAction] = useState('');
@@ -58,7 +60,7 @@ export default function AdminAuditLogsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   chipRow: { marginBottom: spacing(3) },
   chipRowContent: { paddingRight: spacing(4) },
   loadMore: { marginTop: spacing(2) },

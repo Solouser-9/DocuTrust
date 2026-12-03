@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -12,6 +12,8 @@ import AppButton from '../components/AppButton';
 import EmptyState from '../components/EmptyState';
 
 export default function NotificationPrefsScreen({ navigation }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new NotificationPrefsPresenter(navigation));
   const settings = state.data && state.data.settings;
 
@@ -60,7 +62,7 @@ export default function NotificationPrefsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', padding: spacing(3.5) },
   bordered: { borderBottomWidth: 1, borderBottomColor: palette.line },
   label: { fontSize: 14.5, fontWeight: '600', color: palette.ink, marginBottom: 2 },
