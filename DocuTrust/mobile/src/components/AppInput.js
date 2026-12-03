@@ -20,7 +20,7 @@ export default function AppInput({
 }) {
   const { palette } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const idden, setHidden] = useState(!!secure);
+  const [hidden, setHidden] = useState(!!secure);
   const inputRef = useRef(null);
   return (
     <View style={[styles.wrap, style]}>
