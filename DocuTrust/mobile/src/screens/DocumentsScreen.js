@@ -51,80 +51,84 @@ export default function DocumentsScreen({ navigation }) {
   };
 
   return (
-      <Screen
-          title="The Vault"
-          eyebrow={`${data.total || 0} document${data.total === 1 ? '' : 's'} under seal`}
-          loading={state.status === 'loading' && !items.length}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-      >
-        {/* Drive-style search entry point */}
-        <SearchBar value={searchText} onChangeText={setSearchText} onSubmit={goSearch} placeholder="Search the vault" />
+      <View style={styles.screenRoot}>
+        <Screen
+            title="The Vault"
+            eyebrow={`${data.total || 0} document${data.total === 1 ? '' : 's'} under seal`}
+            loading={state.status === 'loading' && !items.length}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+        >
+          {/* Drive-style search entry point */}
+          <SearchBar value={searchText} onChangeText={setSearchText} onSubmit={goSearch} placeholder="Search the vault" />
 
-        {/* Quick destinations */}
-        <View style={styles.quickRow}>
-          <Chip label="Folders" onPress={() => navigation.navigate('Folders')} />
-          <Chip label="Trash" onPress={() => navigation.navigate('Trash')} />
-        </View>
-
-        {/* Filters grouped into one card */}
-        <AppCard style={styles.filterCard}>
-          <Text style={styles.filterLabel}>Status</Text>
-          <View style={styles.chipRow}>
-            {STATUS_FILTERS.map((f) => (
-                <Chip key={f.value || 'all'} label={f.label} active={(filters.status || '') === f.value} onPress={() => setFilter('status')(f.value)} />
-            ))}
+          {/* Quick destinations */}
+          <View style={styles.quickRow}>
+            <Chip label="Folders" onPress={() => navigation.navigate('Folders')} />
+            <Chip label="Trash" onPress={() => navigation.navigate('Trash')} />
           </View>
 
-          <Text style={styles.filterLabel}>Type</Text>
-          <View style={styles.chipRow}>
-            <Chip label="All types" active={!filters.type} onPress={() => setFilter('type')('')} />
-            {DOC_TYPES.slice(0, 8).map((t) => (
-                <Chip key={t.value} label={t.label} active={filters.type === t.value} onPress={() => setFilter('type')(t.value)} />
-            ))}
-          </View>
+          {/* Filters grouped into one card */}
+          <AppCard style={styles.filterCard}>
+            <Text style={styles.filterLabel}>Status</Text>
+            <View style={styles.chipRow}>
+              {STATUS_FILTERS.map((f) => (
+                  <Chip key={f.value || 'all'} label={f.label} active={(filters.status || '') === f.value} onPress={() => setFilter('status')(f.value)} />
+              ))}
+            </View>
 
-          {folders.length ? (
-              <React.Fragment>
-                <Text style={styles.filterLabel}>Folder</Text>
-                <View style={[styles.chipRow, styles.chipRowLast]}>
-                  <Chip label="No folder" active={!filters.folder} onPress={() => setFilter('folder')('')} />
-                  {folders.map((f) => (
-                      <Chip key={String(f.id)} label={f.name} active={String(filters.folder) === String(f.id)} onPress={() => setFilter('folder')(String(f.id))} />
-                  ))}
-                </View>
-              </React.Fragment>
+            <Text style={styles.filterLabel}>Type</Text>
+            <View style={styles.chipRow}>
+              <Chip label="All types" active={!filters.type} onPress={() => setFilter('type')('')} />
+              {DOC_TYPES.slice(0, 8).map((t) => (
+                  <Chip key={t.value} label={t.label} active={filters.type === t.value} onPress={() => setFilter('type')(t.value)} />
+              ))}
+            </View>
+
+            {folders.length ? (
+                <React.Fragment>
+                  <Text style={styles.filterLabel}>Folder</Text>
+                  <View style={[styles.chipRow, styles.chipRowLast]}>
+                    <Chip label="No folder" active={!filters.folder} onPress={() => setFilter('folder')('')} />
+                    {folders.map((f) => (
+                        <Chip key={String(f.id)} label={f.name} active={String(filters.folder) === String(f.id)} onPress={() => setFilter('folder')(String(f.id))} />
+                    ))}
+                  </View>
+                </React.Fragment>
+            ) : null}
+          </AppCard>
+
+          <Text style={styles.resultCount}>{items.length} of {data.total || items.length} shown</Text>
+
+          {state.status === 'error' ? (
+              <EmptyState variant="vault" title="Could not open the vault" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
+          ) : state.status === 'empty' ? (
+              <EmptyState
+                  variant="folder"
+                  title="No documents match"
+                  message={filters.status || filters.type || filters.folder ? 'Loosen a filter to see more.' : 'Seal your first document.'}
+                  actionLabel="Upload document"
+                  onAction={() => navigation.navigate('UploadDocument')}
+              />
+          ) : (
+              // FIXED: Safely map over items
+              items.map((doc) => (
+                  <FileTabCard
+                      key={String(doc.id)}
+                      doc={doc}
+                      onPress={() => navigation.navigate('DocumentDetail', { id: doc.id })}
+                      meta={`${relativeLabel(doc)} · ${folderName(doc.folderId)}`}
+                  />
+              ))
+          )}
+
+          {data.hasMore ? (
+              <AppButton label={`Load more (${(data.total || 0) - items.length} left)`} variant="ghost" loading={state.status === 'loading'} onPress={() => presenter.loadMore()} style={styles.loadMore} />
           ) : null}
-        </AppCard>
+        </Screen>
 
-        <Text style={styles.resultCount}>{items.length} of {data.total || items.length} shown</Text>
-
-        {state.status === 'error' ? (
-            <EmptyState variant="vault" title="Could not open the vault" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
-        ) : state.status === 'empty' ? (
-            <EmptyState
-                variant="folder"
-                title="No documents match"
-                message={filters.status || filters.type || filters.folder ? 'Loosen a filter to see more.' : 'Seal your first document.'}
-                actionLabel="Upload document"
-                onAction={() => navigation.navigate('UploadDocument')}
-            />
-        ) : (
-            // FIXED: Safely map over items
-            items.map((doc) => (
-                <FileTabCard
-                    key={String(doc.id)}
-                    doc={doc}
-                    onPress={() => navigation.navigate('DocumentDetail', { id: doc.id })}
-                    meta={`${relativeLabel(doc)} · ${folderName(doc.folderId)}`}
-                />
-            ))
-        )}
-
-        {data.hasMore ? (
-            <AppButton label={`Load more (${(data.total || 0) - items.length} left)`} variant="ghost" loading={state.status === 'loading'} onPress={() => presenter.loadMore()} style={styles.loadMore} />
-        ) : null}
-
+        {/* Floating seal action — pinned to the screen root, outside the ScrollView,
+            so it stays fixed on screen while the content scrolls */}
         <TouchableOpacity
             style={styles.fab}
             onPress={() => navigation.navigate('UploadDocument')}
@@ -135,7 +139,7 @@ export default function DocumentsScreen({ navigation }) {
               parchment (5.1:1) — same treatment as AppButton's dark CTA. */}
           <Text style={[styles.fabText, { color: scheme === 'dark' ? palette.parchment : '#FFFFFF' }]}>+</Text>
         </TouchableOpacity>
-      </Screen>
+      </View>
   );
 }
 
@@ -146,6 +150,7 @@ function relativeLabel(doc) {
 }
 
 const makeStyles = (palette) => StyleSheet.create({
+  screenRoot: { flex: 1 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginTop: spacing(3) },
   filterCard: { marginTop: spacing(3) },
   filterLabel: { ...type.micro, fontSize: 10, marginBottom: spacing(1.5) },
