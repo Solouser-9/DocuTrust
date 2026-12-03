@@ -3,6 +3,7 @@ import { StyleSheet, View, TouchableOpacity } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette } from '../core/theme/palette';
 import { spacing } from '../core/theme/spacing';
@@ -32,36 +33,20 @@ const linking = {
 
 const screenOptions = { headerShown: false, contentStyle: { backgroundColor: palette.parchment } };
 
-function TabGlyph({ variant, focused }) {
-    const c = focused ? palette.ink : palette.slate;
-    if (variant === 'vault') {
-        return (
-            <View style={[styles.glyphBox, { borderColor: c }]}>
-                <View style={[styles.glyphDial, { borderColor: c }]} />
-            </View>
-        );
-    }
-    if (variant === 'shares') {
-        return (
-            <View style={styles.glyphRow}>
-                <View style={[styles.glyphRing, { borderColor: c }]} />
-                <View style={[styles.glyphRing, styles.glyphRingOffset, { borderColor: c }]} />
-            </View>
-        );
-    }
-    if (variant === 'alerts') {
-        return (
-            <View style={{ alignItems: 'center' }}>
-                <View style={[styles.glyphBell, { borderColor: c }]} />
-                <View style={[styles.glyphBellBase, { backgroundColor: c }]} />
-                <View style={[styles.glyphBellClapper, { backgroundColor: c }]} />
-            </View>
-        );
-    }
+// Tab icons come from @expo/vector-icons, which ships bundled with Expo —
+// no additional dependency. Filled glyph while focused, outline otherwise.
+const TAB_ICONS = {
+    vault: { filled: 'folder', outline: 'folder-outline' },
+    shares: { filled: 'share-social', outline: 'share-social-outline' },
+    alerts: { filled: 'notifications', outline: 'notifications-outline' },
+    profile: { filled: 'person', outline: 'person-outline' },
+};
+
+function TabIcon({ variant, focused }) {
+    const names = TAB_ICONS[variant] || TAB_ICONS.profile;
     return (
-        <View style={{ alignItems: 'center' }}>
-            <View style={[styles.glyphHead, { borderColor: c }]} />
-            <View style={[styles.glyphShoulders, { borderColor: c }]} />
+        <View style={[styles.tabIconContainer, focused && styles.tabIconFocused]}>
+            <Ionicons name={focused ? names.filled : names.outline} size={22} color={focused ? palette.amber : palette.slate} />
         </View>
     );
 }
@@ -138,9 +123,9 @@ function MainTabs() {
             initialRouteName="Vault"
             screenOptions={{
                 headerShown: false,
-                tabBarActiveTintColor: palette.ink,
+                tabBarActiveTintColor: palette.amber,
                 tabBarInactiveTintColor: palette.slate,
-                tabBarButton: (props) => <TouchableOpacity {...props} activeOpacity={1} style={props.style} />,
+                tabBarButton: (props) => <TouchableOpacity {...props} activeOpacity={0.8} style={props.style} />,
                 tabBarStyle: {
                     backgroundColor: palette.paper,
                     borderTopColor: palette.line,
@@ -151,13 +136,13 @@ function MainTabs() {
                     elevation: 0,
                     shadowOpacity: 0,
                 },
-                tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600', letterSpacing: 0.3, marginTop: 4 },
+                tabBarLabelStyle: { fontSize: 11, fontWeight: '600', letterSpacing: 0.3, marginTop: 4 },
             }}
         >
-            <Tabs.Screen name="Vault" component={VaultStack} options={{ tabBarIcon: ({ focused }) => <View style={[styles.tabIconContainer, focused && styles.tabIconFocused]}><TabGlyph variant="vault" focused={focused} /></View> }} />
-            <Tabs.Screen name="Shares" component={SharesStack} options={{ tabBarIcon: ({ focused }) => <View style={[styles.tabIconContainer, focused && styles.tabIconFocused]}><TabGlyph variant="shares" focused={focused} /></View> }} />
-            <Tabs.Screen name="Alerts" component={AlertsStack} options={{ tabBarIcon: ({ focused }) => <View style={[styles.tabIconContainer, focused && styles.tabIconFocused]}><TabGlyph variant="alerts" focused={focused} /></View> }} />
-            <Tabs.Screen name="Profile" component={ProfileStack} options={{ tabBarIcon: ({ focused }) => <View style={[styles.tabIconContainer, focused && styles.tabIconFocused]}><TabGlyph variant="profile" focused={focused} /></View> }} />
+            <Tabs.Screen name="Vault" component={VaultStack} options={{ tabBarIcon: ({ focused }) => <TabIcon variant="vault" focused={focused} /> }} />
+            <Tabs.Screen name="Shares" component={SharesStack} options={{ tabBarIcon: ({ focused }) => <TabIcon variant="shares" focused={focused} /> }} />
+            <Tabs.Screen name="Alerts" component={AlertsStack} options={{ tabBarIcon: ({ focused }) => <TabIcon variant="alerts" focused={focused} /> }} />
+            <Tabs.Screen name="Profile" component={ProfileStack} options={{ tabBarIcon: ({ focused }) => <TabIcon variant="profile" focused={focused} /> }} />
         </Tabs.Navigator>
     );
 }
@@ -237,16 +222,6 @@ export default function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
-    glyphBox: { width: 21, height: 21, borderWidth: 2, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-    glyphDial: { width: 9, height: 9, borderWidth: 2, borderRadius: 999, borderStyle: 'solid' },
-    glyphRow: { flexDirection: 'row', alignItems: 'center' },
-    glyphRing: { width: 9, height: 9, borderWidth: 2, borderRadius: 999 },
-    glyphRingOffset: { marginLeft: 5 },
-    glyphBell: { width: 17, height: 11, borderWidth: 2, borderTopLeftRadius: 9, borderTopRightRadius: 9, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
-    glyphBellBase: { width: 12, height: 2, borderRadius: 2, marginTop: 2 },
-    glyphBellClapper: { width: 3, height: 3, borderRadius: 2, marginTop: 2 },
-    glyphHead: { width: 15, height: 13, borderWidth: 2, borderRadius: 7, marginBottom: 2 },
-    glyphShoulders: { width: 18, height: 6, borderWidth: 2, borderRadius: 6 },
     tabIconContainer: { width: 64, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     tabIconFocused: { backgroundColor: palette.cream },
 });
