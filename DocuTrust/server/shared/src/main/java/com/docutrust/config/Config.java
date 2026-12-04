@@ -18,6 +18,11 @@ public final class Config {
     // OTP mail delivery (Notix) + optional Sentry Spotlight profiling.
     public final String mailMode, notixApiKey, notixSenderEmail;
     public final boolean spotlightEnabled;
+    // Blob storage backend (pluggable BlobStore strategy): "local" = classic VAULT_DIR disk
+    // layout (default), "s3" = any S3-compatible provider (Backblaze B2 first) via S3BlobStore.
+    public final String storageMode;
+    public final String s3Endpoint, s3Region, s3Bucket, s3AccessKey, s3SecretKey;
+    public final boolean s3PathStyle;
 
     // E-3: HS256 needs >=256 bits of key material; the .env.example placeholder must never reach runtime.
     private static final int MIN_JWT_SECRET_LENGTH = 32;
@@ -80,6 +85,17 @@ public final class Config {
             System.exit(1);
         }
         spotlightEnabled = "true".equalsIgnoreCase(get("SPOTLIGHT_ENABLED"));
+
+        // Storage backend selection: defaults keep the classic local vault, so existing .env
+        // files keep working untouched. The S3 variables are only consumed when STORAGE_MODE=s3;
+        // S3BlobStore fails fast at construction if the required ones are missing.
+        storageMode = getOrDefault("STORAGE_MODE", "local");
+        s3Endpoint = get("S3_ENDPOINT");
+        s3Region = getOrDefault("S3_REGION", "auto");
+        s3Bucket = get("S3_BUCKET");
+        s3AccessKey = get("S3_ACCESS_KEY");
+        s3SecretKey = get("S3_SECRET_KEY");
+        s3PathStyle = !"false".equalsIgnoreCase(getOrDefault("S3_PATH_STYLE", "true"));
     }
 
     public static Config load() {
