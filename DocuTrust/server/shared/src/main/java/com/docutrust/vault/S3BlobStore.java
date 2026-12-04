@@ -42,7 +42,15 @@ public final class S3BlobStore implements BlobStore {
                         AwsBasicCredentials.create(cfg.s3AccessKey, cfg.s3SecretKey)))
                 .forcePathStyle(cfg.s3PathStyle);
         if (cfg.s3Endpoint != null && !cfg.s3Endpoint.isBlank()) {
-            b.endpointOverride(URI.create(cfg.s3Endpoint.trim()));
+            String endpoint = cfg.s3Endpoint.trim();
+            if (!endpoint.startsWith("http://") && !endpoint.startsWith("https://")) {
+                endpoint = "https://" + endpoint;
+            }
+            URI uri = URI.create(endpoint);
+            if (uri.getScheme() == null) {
+                throw new IllegalStateException("S3_ENDPOINT must include http:// or https:// scheme: " + endpoint);
+            }
+            b.endpointOverride(uri);
         }
         this.client = b.build();
     }
