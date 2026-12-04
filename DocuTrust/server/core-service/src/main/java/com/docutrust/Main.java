@@ -202,6 +202,10 @@ public final class Main {
 
         // ---- public verify (rate limited) ----
         router.rateLimited("GET", "/api/public/verify/:token", "public-verify", publicC.verifyToken());
+        // Pass C: public upload check - the verifier posts a copy of the document and the
+        // server compares its SHA-256 against the digest pinned on the verification request.
+        // Reuses the public-verify rate-limit scope; no auth required.
+        router.rateLimited("POST", "/api/public/verify/:token/check", "public-verify", publicC.verifyCheck());
 
         // ---- profile avatars (Pass B): upload auth-gated, reads public + rate limited in the public-verify scope ----
         router.auth("POST", "/api/profile/avatar", profileC.updateAvatar());

@@ -1,5 +1,6 @@
 package com.docutrust.service;
 
+import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -210,6 +211,37 @@ public final class VerifyService {
                 "version", row.pinnedVersion(), "currentVersion", row.currentVersion(), "superseded", superseded);
         Map<String, Object> payload = Json.obj("status", result, "proof", proof);
         return new VerifyResult(200, html ? null : payload);
+    }
+
+    // ---- public verify: upload check (Pass C) ----
+    // The verifier uploads a copy of the document; we digest the raw bytes with SHA-256
+    // (MessageDigest) and compare them against the sha256 pinned on the verification request
+    // in the database. No vault access, nothing persisted. Unknown tokens surface the existing
+    // 404 envelope; inactive/expired requests surface the existing 410 envelope.
+    public Map<String, Object> publicCheck(String token, byte[] uploaded) {
+        if (token == null || token.isBlank()) throw AppException.notFound("Verification link not found");
+        if (uploaded == null || uploaded.length == 0)
+            throw AppException.validation("file", "Attach the document copy as the multipart \"file\" field");
+        String actual = sha256Of(uploaded);
+        String expected = db.with(c -> {
+            Models.VerificationRequest req = fetchOne(c, "vr.token = ?", token);
+            if ("pending".equals(req.status) || "rejected".equals(req.status))
+                throw new AppException(410, "GONE", "This verification request is not active");
+            if ("expired".equals(req.status) || isExpired(req.expiresAt))
+                throw new AppException(410, "GONE", "This verification link has expired");
+            return req.sha256;
+        });
+        return Json.obj("match", expected != null && Text.constEq(expected, actual),
+                "expected", expected, "actual", actual);
+    }
+
+    private static String sha256Of(byte[] data) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return Text.hex(md.digest(data));
+        } catch (Exception e) {
+            throw AppException.internal("SHA-256 digest failed: " + e.getMessage());
+        }
     }
 
     public String htmlPage(String token) {
