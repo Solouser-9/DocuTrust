@@ -15,6 +15,7 @@ public final class Models {
     public static final class User implements Jsonable {
         public String id, orgId, email, fullName, phone, role, status, lastLoginAt, createdAt;
         public String orgName; // H-3: emitted with /api/auth/me and admin user rows
+        public String avatarKey; // Pass B: raw BlobStore key ("avatars/<id>.<ext>"); JSON gets a derived avatarUrl string only
         public boolean mfaEnabled, emailVerified;
 
         @Override
@@ -23,6 +24,7 @@ public final class Models {
                     "orgId", orgId, "status", status, "mfaEnabled", mfaEnabled, "emailVerified", emailVerified,
                     "lastLoginAt", lastLoginAt, "createdAt", createdAt);
             if (orgName != null) m.put("orgName", orgName);
+            m.put("avatarUrl", avatarKey != null ? "/api/public/avatars/" + id : null);
             return m;
         }
     }

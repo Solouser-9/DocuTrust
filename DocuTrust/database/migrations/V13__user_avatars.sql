@@ -1,0 +1,2 @@
+ALTER TABLE IF EXISTS users
+    ADD COLUMN avatar_key VARCHAR(255);

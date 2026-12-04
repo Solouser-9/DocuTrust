@@ -58,7 +58,7 @@ public final class AuthService {
     }
 
     private CredUser loadCred(Connection c, String email) throws Exception {
-        try (PreparedStatement ps = c.prepareStatement("SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, mfa_secret, email_verified, last_login_at, created_at, password_hash FROM users WHERE email = ?")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, mfa_secret, email_verified, avatar_key, last_login_at, created_at, password_hash FROM users WHERE email = ?")) {
             ps.setString(1, email.toLowerCase());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
@@ -67,6 +67,7 @@ public final class AuthService {
                 u.fullName = rs.getString("full_name"); u.phone = Rows.str(rs, "phone"); u.role = rs.getString("role");
                 u.status = rs.getString("status"); u.mfaEnabled = rs.getBoolean("mfa_enabled");
                 u.emailVerified = rs.getBoolean("email_verified"); u.lastLoginAt = Rows.ts(rs, "last_login_at");
+                u.avatarKey = Rows.str(rs, "avatar_key"); // Pass B: read the pointer; avatarUrl is derived at JSON time only
                 u.createdAt = Rows.ts(rs, "created_at");
                 return new CredUser(u, rs.getString("password_hash"), Rows.str(rs, "mfa_secret"));
             }
@@ -76,11 +77,12 @@ public final class AuthService {
     public Models.User get(UUID userId) {
         return db.with(c -> {
             Models.User u;
-            try (PreparedStatement ps = c.prepareStatement("SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, last_login_at, created_at FROM users WHERE id = ?")) {
+            try (PreparedStatement ps = c.prepareStatement("SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, avatar_key, last_login_at, created_at FROM users WHERE id = ?")) {
                 ps.setObject(1, userId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) throw AppException.notFound("Account not found");
                     u = Rows.user(rs);
+                    u.avatarKey = Rows.str(rs, "avatar_key"); // Pass B
                 }
             }
             if (u.orgId != null) {
@@ -381,7 +383,7 @@ public final class AuthService {
         try (PreparedStatement ps = c.prepareStatement("UPDATE password_resets SET used_at = now() WHERE code_hash = ?")) { ps.setString(1, codeHash); ps.executeUpdate(); }
         return userId;
     }
-    private static Models.User fetchUser(Connection c, UUID userId) throws Exception { try (PreparedStatement ps = c.prepareStatement("SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, last_login_at, created_at FROM users WHERE id = ?")) { ps.setObject(1, userId); try (ResultSet rs = ps.executeQuery()) { rs.next(); return Rows.user(rs); } } }
+    private static Models.User fetchUser(Connection c, UUID userId) throws Exception { try (PreparedStatement ps = c.prepareStatement("SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, avatar_key, last_login_at, created_at FROM users WHERE id = ?")) { ps.setObject(1, userId); try (ResultSet rs = ps.executeQuery()) { rs.next(); Models.User u = Rows.user(rs); u.avatarKey = Rows.str(rs, "avatar_key"); return u; } } }
     private static String device(String userAgent) { if (userAgent == null || userAgent.isBlank()) return "api"; return userAgent.length() > 120 ? userAgent.substring(0, 120) : userAgent; }
     private static String maskEmail(String email) { if (email == null || !email.contains("@")) return "***"; int at = email.indexOf('@'); return email.charAt(0) + "***" + email.substring(at); }
 }
