@@ -4,8 +4,7 @@ import com.docutrust.config.Config;
 
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
-import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
+import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
@@ -37,7 +36,7 @@ public final class S3BlobStore implements BlobStore {
             throw new IllegalStateException("STORAGE_MODE=s3 requires S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY");
         }
         this.bucket = cfg.s3Bucket;
-        S3Client.Builder b = S3Client.builder()
+        S3ClientBuilder b = S3Client.builder()
                 .region(Region.of(cfg.s3Region))
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(cfg.s3AccessKey, cfg.s3SecretKey)))
@@ -45,9 +44,6 @@ public final class S3BlobStore implements BlobStore {
         if (cfg.s3Endpoint != null && !cfg.s3Endpoint.isBlank()) {
             b.endpointOverride(URI.create(cfg.s3Endpoint.trim()));
         }
-        // Some S3-compatible providers reject the SDK's default checksum headers - only send them when required.
-        b.requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED);
-        b.responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED);
         this.client = b.build();
     }
 
