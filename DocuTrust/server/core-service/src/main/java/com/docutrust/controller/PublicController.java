@@ -2,6 +2,7 @@ package com.docutrust.controller;
 
 import java.util.Map;
 
+import com.docutrust.AppException;
 import com.docutrust.http.Ctx;
 import com.docutrust.http.Handler;
 import com.docutrust.service.ShareService;
@@ -55,6 +56,19 @@ public final class PublicController {
             } else {
                 ctx.ok(verify.publicVerify(ctx.param("token"), false).payload());
             }
+        };
+    }
+
+    // Pass C: public upload check - the verifier posts the document copy as the multipart
+    // "file" field; the service digests the raw bytes and compares them against the sha256
+    // pinned on the verification request. Unknown/inactive/expired tokens surface the same
+    // 404/410 error envelopes as the status endpoint above.
+    public Handler verifyCheck() {
+        return ctx -> {
+            Ctx.Part file = ctx.multipart().get("file");
+            if (file == null || file.data == null || file.data.length == 0)
+                throw AppException.validation("file", "Attach the document copy as the multipart \"file\" field");
+            ctx.ok(verify.publicCheck(ctx.param("token"), file.data));
         };
     }
 }
