@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+/* DocuTrust public verification theme (Pass C): Tailwind v4 design tokens. */
+@theme {
+  --color-primary: #2563eb;
+  --color-bg: #f8fafc;
+  --color-text: #0f172a;
+  --color-success: #10b981;
+  --color-danger: #ef4444;
+}
