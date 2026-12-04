@@ -21,7 +21,10 @@ import com.docutrust.service.MailService;
 import com.docutrust.service.OtpService;
 import com.docutrust.service.StepUpService;
 import com.docutrust.util.Text;
+import com.docutrust.vault.BlobStore;
 import com.docutrust.vault.FileVault;
+import com.docutrust.vault.LocalBlobStore;
+import com.docutrust.vault.S3BlobStore;
 import com.sun.net.httpserver.HttpServer;
 
 public final class Main {
@@ -56,7 +59,7 @@ public final class Main {
             Database db = new Database(cfg.dbUrl, cfg.dbUser, cfg.dbPassword, 2, cfg.dbPoolMax, initSql);
             System.out.println("[auth-service] migrations skipped (auth-service never runs migrations)");
 
-            FileVault vault = new FileVault(Path.of(cfg.vaultDir), Text.b64decode(cfg.vaultKey));
+            FileVault vault = new FileVault(Text.b64decode(cfg.vaultKey), blobStore(cfg));
             PasswordService passwords = new PasswordService();
             JwtService jwt = new JwtService(cfg.jwtSecret);
             RateLimiter limiter = new RateLimiter();
@@ -114,5 +117,11 @@ public final class Main {
             e.printStackTrace();
             System.exit(1);
         }
+    }
+
+    /** Storage strategy factory - same contract as core-service: local disk or S3-compatible. */
+    private static BlobStore blobStore(Config cfg) {
+        if ("s3".equalsIgnoreCase(cfg.storageMode)) return new S3BlobStore(cfg);
+        return new LocalBlobStore(Path.of(cfg.vaultDir));
     }
 }

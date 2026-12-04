@@ -48,6 +48,12 @@
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-simple</artifactId>
     </dependency>
+    <!-- S3-compatible blob storage (Backblaze B2 first): sync client only, streaming APIs. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+      <version>2.25.60</version>
+    </dependency>
   </dependencies>
 
   <build>

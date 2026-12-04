@@ -39,7 +39,10 @@ import com.docutrust.service.ShareService;
 import com.docutrust.service.StepUpService;
 import com.docutrust.service.VerifyService;
 import com.docutrust.util.Text;
+import com.docutrust.vault.BlobStore;
 import com.docutrust.vault.FileVault;
+import com.docutrust.vault.LocalBlobStore;
+import com.docutrust.vault.S3BlobStore;
 import com.sun.net.httpserver.HttpServer;
 
 // Composition root: loads config, migrates the DB, wires services + controllers, registers every
@@ -110,7 +113,7 @@ public final class Main {
             System.out.println("[main] migrations skipped (MIGRATOR_ENABLED=false)");
         }
 
-        FileVault vault = new FileVault(Path.of(cfg.vaultDir), vaultKeyBytes(cfg.vaultKey));
+        FileVault vault = new FileVault(vaultKeyBytes(cfg.vaultKey), blobStore(cfg));
         PasswordService passwords = new PasswordService();
         JwtService jwt = new JwtService(cfg.jwtSecret);
         RateLimiter limiter = new RateLimiter();
@@ -237,6 +240,17 @@ public final class Main {
                 + " (migrations=" + migrations.size() + ", routes=" + router.routeCount()
                 + ", db=" + (db.healthy() ? "up" : "DOWN") + ", boot=" + (System.currentTimeMillis() - t0) + "ms)");
         return new App(server, db, router, scheduler);
+    }
+
+    /**
+     * Storage strategy factory: STORAGE_MODE=local keeps the classic VAULT_DIR disk layout,
+     * STORAGE_MODE=s3 streams to any S3-compatible provider (Backblaze B2 first). FileVault
+     * only ever sees the BlobStore interface, so backends stay swappable without touching
+     * the encryption path.
+     */
+    private static BlobStore blobStore(Config cfg) {
+        if ("s3".equalsIgnoreCase(cfg.storageMode)) return new S3BlobStore(cfg);
+        return new LocalBlobStore(Path.of(cfg.vaultDir));
     }
 
     /**

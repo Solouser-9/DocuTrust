@@ -21,6 +21,10 @@ import java.util.Base64;
 import java.util.UUID;
 
 // AES-256-GCM file vault: 12-byte IV prefix + ciphertext with 128-bit tag; SHA-256 computed while streaming.
+// Storage is pluggable (Strategy pattern): encrypt() streams IV+ciphertext to a temp file with the exact
+// 8KB chunk loop and digest below, then hands the finished file to the configured BlobStore; decrypt()
+// streams from the store through CipherInputStream with the same chunk loop and tamper detection.
+// Ciphertext format and the encryptText/decryptText helpers are unchanged.
 public final class FileVault {
     public static final class TamperedException extends GeneralSecurityException {
         public TamperedException(String m) { super(m); }
@@ -34,13 +38,12 @@ public final class FileVault {
     private static final String TEXT_PREFIX = "gcm:v1:";
     private static final SecureRandom RNG = new SecureRandom();
 
-    private final Path root;
+    private final BlobStore store;
     private final SecretKeySpec key;
 
-    public FileVault(Path root, byte[] keyBytes) {
-        this.root = root;
+    public FileVault(byte[] keyBytes, BlobStore store) {
         this.key = new SecretKeySpec(keyBytes, "AES");
-        try { Files.createDirectories(root); } catch (IOException e) { throw new IllegalStateException("Cannot create vault dir: " + root, e); }
+        this.store = store;
     }
 
     public static String newStorageKey() {
@@ -85,34 +88,35 @@ public final class FileVault {
     }
 
     public Stored encrypt(InputStream in, String storageKey) throws IOException, GeneralSecurityException {
-        Path target = pathOf(storageKey);
-        Files.createDirectories(target.getParent());
-        byte[] iv = new byte[IV_LEN];
-        RNG.nextBytes(iv);
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        long size = 0;
-        try (OutputStream out = Files.newOutputStream(target)) {
-            out.write(iv);
-            byte[] buf = new byte[CHUNK];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                digest.update(buf, 0, n);
-                size += n;
-                byte[] ct = cipher.update(buf, 0, n);
-                if (ct != null) out.write(ct);
+        Path temp = Files.createTempFile("docutrust-vault-", ".tmp");
+        try {
+            byte[] iv = new byte[IV_LEN];
+            RNG.nextBytes(iv);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            long size = 0;
+            try (OutputStream out = Files.newOutputStream(temp)) {
+                out.write(iv);
+                byte[] buf = new byte[CHUNK];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    digest.update(buf, 0, n);
+                    size += n;
+                    byte[] ct = cipher.update(buf, 0, n);
+                    if (ct != null) out.write(ct);
+                }
+                out.write(cipher.doFinal());
             }
-            out.write(cipher.doFinal());
-        } catch (IOException | GeneralSecurityException e) {
-            try { Files.deleteIfExists(target); } catch (IOException ignored) { }
-            throw e;
+            store.put(storageKey, temp);
+            return new Stored(Text.hex(digest.digest()), size);
+        } finally {
+            try { Files.deleteIfExists(temp); } catch (IOException ignored) { }
         }
-        return new Stored(Text.hex(digest.digest()), size);
     }
 
     public long decrypt(String storageKey, OutputStream out, MessageDigest digest) throws IOException, GeneralSecurityException {
-        try (InputStream in = Files.newInputStream(pathOf(storageKey))) {
+        try (InputStream in = store.get(storageKey)) {
             byte[] iv = new byte[IV_LEN];
             int read = 0;
             while (read < IV_LEN) {
@@ -149,13 +153,7 @@ public final class FileVault {
     public record Decrypted(byte[] data, String sha256, long size) {}
 
     public void delete(String storageKey) {
-        try { Files.deleteIfExists(pathOf(storageKey)); } catch (IOException ignored) { }
-    }
-
-    public Path pathOf(String storageKey) {
-        if (storageKey == null || storageKey.contains("..") || storageKey.startsWith("/"))
-            throw new IllegalArgumentException("Unsafe storage key");
-        return root.resolve(storageKey);
+        store.delete(storageKey);
     }
 
     private static boolean isTamper(IOException e) {
