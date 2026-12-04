@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment (real values are never committed)
+.env
+.env.local
+.env.*.local
+
+# Keep the example file tracked despite the root .env.* rule
+!.env.local.example
