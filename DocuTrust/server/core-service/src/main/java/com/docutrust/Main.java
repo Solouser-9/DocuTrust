@@ -18,6 +18,7 @@ import com.docutrust.controller.FolderController;
 import com.docutrust.controller.HealthController;
 import com.docutrust.controller.NotificationController;
 import com.docutrust.controller.OrgController;
+import com.docutrust.controller.ProfileController;
 import com.docutrust.controller.PublicController;
 import com.docutrust.controller.ShareController;
 import com.docutrust.controller.VerificationController;
@@ -34,6 +35,7 @@ import com.docutrust.service.MailService;
 import com.docutrust.service.NotificationService;
 import com.docutrust.service.OrgService;
 import com.docutrust.service.OtpService;
+import com.docutrust.service.ProfileService;
 import com.docutrust.service.SettingsService;
 import com.docutrust.service.ShareService;
 import com.docutrust.service.StepUpService;
@@ -132,6 +134,7 @@ public final class Main {
         VerifyService verify = new VerifyService(db, vault, audit, documents);
         AdminService admin = new AdminService(db, tokens, audit, notifications);
         OrgService org = new OrgService(db, passwords, audit, notifications, otps, mail, tokens);
+        ProfileService profiles = new ProfileService(db, blobStore(cfg)); // Pass B: shares the same storage backend, raw bytes only
 
         Router router = new Router(cfg, db, mw);
         DocumentController docC = new DocumentController(documents);
@@ -142,6 +145,7 @@ public final class Main {
         NotificationController notifC = new NotificationController(notifications, settings);
         AdminController adminC = new AdminController(admin);
         OrgController orgC = new OrgController(org);
+        ProfileController profileC = new ProfileController(profiles);
         HealthController healthC = new HealthController(db, cfg);
 
         // ---- public: health & meta ----
@@ -198,6 +202,10 @@ public final class Main {
 
         // ---- public verify (rate limited) ----
         router.rateLimited("GET", "/api/public/verify/:token", "public-verify", publicC.verifyToken());
+
+        // ---- profile avatars (Pass B): upload auth-gated, reads public + rate limited in the public-verify scope ----
+        router.auth("POST", "/api/profile/avatar", profileC.updateAvatar());
+        router.rateLimited("GET", "/api/public/avatars/:userId", "public-verify", profileC.avatar());
 
         // ---- notifications & settings ----
         router.auth("GET", "/api/notifications", notifC.list());

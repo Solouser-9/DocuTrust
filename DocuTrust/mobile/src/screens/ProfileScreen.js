@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useSyncExternalStore } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { palette } from '../core/theme/palette';
 import { spacing } from '../core/theme/spacing';
@@ -8,6 +8,7 @@ import { usePresenter } from '../mvp/usePresenter';
 import { ProfilePresenter } from '../microservices/profile/presenters';
 import { roleLabel, roleTone } from '../microservices/auth/model';
 import { formatDate } from '../core/utils/formatters';
+import { API_URL } from '../core/config/env';
 import Screen from '../components/Screen';
 import Avatar from '../components/Avatar';
 import AppCard from '../components/AppCard';
@@ -16,10 +17,12 @@ import StampBadge from '../components/StampBadge';
 import ListItem from '../components/ListItem';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { AuthStore } from '../core/store/AuthStore';
+import * as ImagePicker from 'expo-image-picker';
 
 export default function ProfileScreen({ navigation }) {
   const [state, presenter] = usePresenter(() => new ProfilePresenter(navigation));
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const session = useSyncExternalStore(AuthStore.subscribe, AuthStore.getState, AuthStore.getState);
   const user = session.user || (state.data && state.data.user) || {};
 
@@ -27,10 +30,61 @@ export default function ProfileScreen({ navigation }) {
     presenter.load();
   }, [presenter]));
 
+  // Pass B: tapping the avatar opens the image picker; the picked asset is uploaded as
+  // multipart field "file" to POST /api/profile/avatar, then the stored user is refreshed
+  // so the new avatarUrl reaches every screen.
+  const changeAvatar = useCallback(async () => {
+    if (uploadingAvatar) return;
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission || !permission.granted) {
+        Alert.alert('Permission needed', 'Allow photo library access to pick a profile picture.');
+        return;
+      }
+      const picked = await ImagePicker.launchImageLibraryAsync({ allowsEditing: true, aspect: [1, 1], quality: 0.7 });
+      if (!picked || picked.canceled || !picked.assets || picked.assets.length === 0) return;
+      const asset = picked.assets[0];
+
+      const form = new FormData();
+      form.append('file', { uri: asset.uri, name: asset.fileName || 'avatar.jpg', type: asset.mimeType || 'image/jpeg' });
+
+      setUploadingAvatar(true);
+      const token = AuthStore.getState().accessToken;
+      const res = await fetch(`${API_URL}/api/profile/avatar`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload || payload.ok === false) {
+        const err = (payload && payload.error) || {};
+        throw new Error(err.message || 'Avatar upload failed');
+      }
+      const meRes = await fetch(`${API_URL}/api/auth/me`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const me = await meRes.json().catch(() => null);
+      if (meRes.ok && me && me.ok !== false && me.data && me.data.user) {
+        await AuthStore.setUser(me.data.user);
+      }
+    } catch (e) {
+      Alert.alert('Avatar', (e && e.message) || 'Avatar upload failed');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }, [uploadingAvatar]);
+
   return (
     <Screen title="Profile" eyebrow="Your standing in the vault" loading={state.status === 'loading' && !user.id}>
       <View style={styles.head}>
-        <Avatar name={user.fullName} size={62} />
+        <Pressable onPress={changeAvatar} disabled={uploadingAvatar} style={styles.avatarSlot}>
+          <Avatar name={user.fullName} size={62} user={user} />
+          {uploadingAvatar ? (
+            <View style={styles.avatarBusy} pointerEvents="none">
+              <ActivityIndicator color={palette.parchment} />
+            </View>
+          ) : null}
+        </Pressable>
         <View style={{ flex: 1, marginLeft: spacing(3) }}>
           <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">{user.fullName || 'Member'}</Text>
           <Text style={type.caption} numberOfLines={1} ellipsizeMode="tail">{user.email}</Text>
@@ -92,5 +146,7 @@ export default function ProfileScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginTop: spacing(2) },
+  avatarSlot: { position: 'relative' },
+  avatarBusy: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', borderRadius: 31, backgroundColor: 'rgba(23,23,23,0.45)' },
   name: { fontFamily: SERIF, fontSize: 20, fontWeight: '700', color: palette.ink, marginBottom: 2 },
 });

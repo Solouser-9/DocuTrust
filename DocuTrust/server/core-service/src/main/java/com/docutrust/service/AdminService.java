@@ -154,7 +154,7 @@ public final class AdminService {
             }
             List<Models.User> items = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement(
-                    "SELECT u.id, u.org_id, u.email, u.full_name, u.phone, u.role, u.status, u.mfa_enabled, u.email_verified, u.last_login_at, u.created_at, o.name AS org_name "
+                    "SELECT u.id, u.org_id, u.email, u.full_name, u.phone, u.role, u.status, u.mfa_enabled, u.email_verified, u.avatar_key, u.last_login_at, u.created_at, o.name AS org_name "
                             + "FROM users u LEFT JOIN organisations o ON o.id = u.org_id" + where + " ORDER BY u.created_at DESC LIMIT ? OFFSET ?")) {
                 List<Object> all = new ArrayList<>(args);
                 all.add(limit);
@@ -163,6 +163,7 @@ public final class AdminService {
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         Models.User u = Rows.user(rs);
+                        u.avatarKey = Rows.str(rs, "avatar_key"); // Pass B: admin user rows carry the avatar pointer
                         u.orgName = Rows.str(rs, "org_name"); // H-3: organisation badge on the admin user screens
                         items.add(u);
                     }
@@ -270,9 +271,14 @@ public final class AdminService {
 
     private Models.User fetchUser(java.sql.Connection c, UUID userId) throws Exception {
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, last_login_at, created_at FROM users WHERE id = ?")) {
+                "SELECT id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, avatar_key, last_login_at, created_at FROM users WHERE id = ?")) {
             ps.setObject(1, userId);
-            try (ResultSet rs = ps.executeQuery()) { rs.next(); return Rows.user(rs); }
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                Models.User u = Rows.user(rs);
+                u.avatarKey = Rows.str(rs, "avatar_key"); // Pass B
+                return u;
+            }
         }
     }
 

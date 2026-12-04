@@ -42,7 +42,7 @@ public final class OrgService {
     }
 
     private static final String USER_COLS =
-            "id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, last_login_at, created_at";
+            "id, org_id, email, full_name, phone, role, status, mfa_enabled, email_verified, avatar_key, last_login_at, created_at";
 
     public List<Map<String, Object>> members(Models.User me) {
         if (me.orgId == null) return List.of();
@@ -51,7 +51,13 @@ public final class OrgService {
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT " + USER_COLS + " FROM users WHERE org_id = ? ORDER BY created_at ASC")) {
                 ps.setObject(1, UUID.fromString(me.orgId));
-                try (ResultSet rs = ps.executeQuery()) { while (rs.next()) out.add(Rows.user(rs).toMap()); }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Models.User u = Rows.user(rs);
+                        u.avatarKey = Rows.str(rs, "avatar_key"); // Pass B
+                        out.add(u.toMap());
+                    }
+                }
             }
             return out;
         });
@@ -214,7 +220,9 @@ public final class OrgService {
             ps.setObject(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw AppException.notFound("User not found");
-                return Rows.user(rs);
+                Models.User u = Rows.user(rs);
+                u.avatarKey = Rows.str(rs, "avatar_key"); // Pass B
+                return u;
             }
         }
     }
