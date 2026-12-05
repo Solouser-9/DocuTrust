@@ -1,47 +1,9 @@
-import { apiUrl, jsonHeaders, errorEnvelope } from "../../../_lib/backend";
-
+import { backendFetch } from "../../../../../lib/backend";
 export const dynamic = "force-dynamic";
-
-const MAX_BYTES = 25 * 1024 * 1024; // mirrors the backend 25 MB cap
-
-// Server-side proxy: POST /api/verify/:token/check -> backend
-// POST /api/public/verify/:token/check. The browser posts multipart form-data with a
-// "file" field; we re-forward it to the backend and pass the JSON envelope through.
-export async function POST(request, { params }) {
+export const maxDuration = 60;
+export async function POST(req, { params }) {
   const { token } = await params;
-
-  let base;
-  try {
-    base = apiUrl();
-  } catch {
-    return errorEnvelope(500, "CONFIG_ERROR", "API_URL is not configured on this deployment.");
-  }
-
-  let form;
-  try {
-    form = await request.formData();
-  } catch {
-    return errorEnvelope(400, "VALIDATION_ERROR", "Expected a multipart form with a \"file\" field.");
-  }
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) {
-    return errorEnvelope(400, "VALIDATION_ERROR", "Attach the document copy as the \"file\" field.");
-  }
-  if (file.size > MAX_BYTES) {
-    return errorEnvelope(413, "FILE_TOO_LARGE", "Files must be 25 MB or smaller.");
-  }
-
-  let upstream;
-  try {
-    const body = new FormData();
-    body.append("file", file, file.name || "document");
-    upstream = await fetch(`${base}/api/public/verify/${encodeURIComponent(token)}/check`, {
-      method: "POST",
-      body,
-    });
-  } catch {
-    return errorEnvelope(502, "UPSTREAM_UNAVAILABLE", "Verification service is unavailable.");
-  }
-  const text = await upstream.text();
-  return new Response(text, { status: upstream.status, headers: jsonHeaders() });
+  const form = await req.formData();
+  const res = await backendFetch(`/api/public/verify/${encodeURIComponent(token)}/check`, { method: "POST", body: form });
+  return new Response(res.body, { status: res.status, headers: { "content-type": res.headers.get("content-type") || "application/json" } });
 }
