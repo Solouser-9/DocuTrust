@@ -1,10 +1,281 @@
 @import "tailwindcss";
 
-/* DocuTrust public verification theme (Pass C): Tailwind v4 design tokens. */
+/* Class-based dark mode (the header toggle persists it to localStorage). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * DocuTrust design tokens — mirrored 1:1 from the mobile theme
+ * (mobile/src/core/theme/{palette,radius,shadows,typography}.js) so web, mobile
+ * and the generated brand assets share one visual system.
+ */
 @theme {
-  --color-primary: #2563eb;
-  --color-bg: #f8fafc;
-  --color-text: #0f172a;
-  --color-success: #10b981;
-  --color-danger: #ef4444;
+  --color-ink: #0e1b2c;        /* palette.ink — primary text */
+  --color-parchment: #f7f3ea;  /* palette.parchment — app background */
+  --color-paper: #ffffff;      /* palette.paper — cards */
+  --color-seal: #d9a441;       /* palette.amber — the seal, accent fills */
+  --color-seal-text: #8a5e00;  /* palette.amberText — accessible accent text */
+  --color-coral: #e2603f;      /* palette.coral — destructive fills */
+  --color-coral-text: #b03a21; /* palette.coralText — accessible danger text */
+  --color-sage: #7a9e7e;       /* palette.sage — success fills */
+  --color-sage-text: #456d4a;  /* palette.sageText — accessible success text */
+  --color-muted: #58677c;      /* palette.slate — muted text */
+  --color-line: #e5dcc9;       /* palette.line — borders */
+  --color-cream: #efe7d6;      /* palette.cream — subtle fills, chips */
+  --color-info: #5b7c99;       /* palette.documentType.financialStatement */
+
+  --radius-input: 12px;        /* radius.input */
+  --radius-card: 16px;         /* radius.card */
+  --radius-sheet: 24px;        /* radius.sheet */
+  --radius-chip: 999px;        /* radius.chip */
+
+  --shadow-warm: 0 6px 12px rgb(58 46 30 / 0.08); /* shadows.js: #3A2E1E 8% blur12 y6 */
+  --shadow-lift: 0 18px 44px rgb(58 46 30 / 0.16);
+
+  --font-display: Georgia, "Times New Roman", serif;          /* typography.SERIF */
+  --font-mono: Menlo, Consolas, "Liberation Mono", monospace; /* typography.MONO */
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Night shift of the same hues: ink-navy canvas, cream ink, the seal carries over. */
+.dark {
+  --color-ink: #e9e4d8;
+  --color-parchment: #0f1723;
+  --color-paper: #16202e;
+  --color-seal: #d9a441;
+  --color-seal-text: #e5b95c;
+  --color-coral: #e2603f;
+  --color-coral-text: #f0907a;
+  --color-sage: #7a9e7e;
+  --color-sage-text: #a3c4a7;
+  --color-muted: #8b99ab;
+  --color-line: #243344;
+  --color-cream: #1d2a3a;
+  --color-info: #7c9cc0;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Anchor jumps land below the fixed header. */
+  scroll-padding-top: 92px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+body {
+  background-color: var(--color-parchment);
+  color: var(--color-ink);
+  overflow-x: clip;
+}
+
+/* ---------- backdrop: seal-and-paper mesh + grain + drifting aurora ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(52rem 34rem at 12% -8%, rgb(217 164 65 / 0.12), transparent 60%),
+    radial-gradient(44rem 30rem at 88% 2%, rgb(91 124 153 / 0.10), transparent 55%),
+    radial-gradient(64rem 42rem at 50% 112%, rgb(122 158 126 / 0.10), transparent 62%),
+    var(--color-parchment);
+}
+
+.dark .backdrop {
+  background:
+    radial-gradient(52rem 34rem at 12% -8%, rgb(217 164 65 / 0.07), transparent 60%),
+    radial-gradient(44rem 30rem at 88% 2%, rgb(91 124 153 / 0.08), transparent 55%),
+    radial-gradient(64rem 42rem at 50% 112%, rgb(122 158 126 / 0.06), transparent 62%),
+    var(--color-parchment);
+}
+
+/* Paper grain (inline SVG turbulence — no assets, no dependencies). */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: multiply;
+  opacity: 0.05;
+}
+
+.dark .backdrop::after {
+  mix-blend-mode: screen;
+  opacity: 0.035;
+}
+
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  width: 46rem;
+  height: 46rem;
+  border-radius: 9999px;
+  filter: blur(48px);
+}
+
+.aurora::before {
+  left: -12%;
+  top: -14%;
+  background: radial-gradient(closest-side, rgb(217 164 65 / 0.18), transparent 72%);
+  animation: drift-a 26s ease-in-out infinite alternate;
+}
+
+.aurora::after {
+  right: -14%;
+  bottom: -18%;
+  background: radial-gradient(closest-side, rgb(91 124 153 / 0.16), transparent 72%);
+  animation: drift-b 34s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(6%, 5%, 0) scale(1.12); }
+}
+
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.08); }
+  to { transform: translate3d(-5%, -6%, 0) scale(1); }
+}
+
+/* ---------- scrollbar thumb, drawn from the palette ---------- */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--color-line), var(--color-muted));
+  border: 2px solid var(--color-parchment);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted);
+}
+
+/* ---------- focus rings ---------- */
+
+:focus-visible {
+  outline: 2px solid var(--color-seal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- motion primitives ---------- */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rise {
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Skeleton placeholders — mirrors mobile SkeletonRow (cream bars on paper). */
+.skeleton {
+  background: linear-gradient(90deg, var(--color-cream) 25%, var(--color-paper) 50%, var(--color-cream) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Notary stamp — mirrors mobile StampBadge (rotated, dashed ring, uppercase). */
+.stamp {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.1rem;
+  border: 1.5px dashed currentColor;
+  border-radius: 8px;
+  background-color: var(--color-cream);
+  transform: rotate(-2deg);
+}
+
+.stamp::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Trust band defaults (page.jsx shifts the hue inline as the band scrolls). */
+.band {
+  background-color: var(--color-parchment);
+  color: var(--color-ink);
+  --band-fg-rgb: 14 27 44;
+  --band-line: 229 220 201;
+}
+
+.dark .band {
+  --band-fg-rgb: 233 228 216;
+  --band-line: 36 51 68;
+}
+
+/* ---------- reduced-motion guards ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  .rise,
+  .reveal {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .skeleton,
+  .spin {
+    animation: none;
+  }
+
+  .aurora::before,
+  .aurora::after {
+    animation: none;
+  }
 }
