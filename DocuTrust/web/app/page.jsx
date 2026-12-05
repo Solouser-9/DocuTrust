@@ -237,7 +237,7 @@ export default function LandingPage() {
                 nudge ? "border-coral" : "border-line focus-within:border-seal"
               }`}
             >
-              <input
+              <input suppressHydrationWarning
                 id="token"
                 name="token"
                 ref={inputRef}
@@ -253,7 +253,7 @@ export default function LandingPage() {
                 aria-describedby="token-hint"
                 className="min-w-0 flex-1 rounded-input bg-transparent px-4 py-3 font-mono text-sm outline-none placeholder:text-muted/70"
               />
-              <button
+              <button suppressHydrationWarning
                 type="submit"
                 className="shrink-0 rounded-input bg-seal px-6 py-3 text-sm font-bold text-ink transition hover:brightness-105 active:scale-[0.98]"
               >
@@ -378,7 +378,7 @@ export default function LandingPage() {
             Paste the link or token — the verdict takes a second, and your document never leaves
             your hands.
           </p>
-          <button
+          <button suppressHydrationWarning
             type="button"
             onClick={focusToken}
             className="mt-6 inline-flex items-center justify-center rounded-chip bg-seal px-6 py-3 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-95"
