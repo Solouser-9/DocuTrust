@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
@@ -7,6 +7,7 @@ import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
 import { LoginPresenter } from '../microservices/auth/presenters';
+import { notifySuccess, notifyError } from '../core/utils/haptics';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppCard from '../components/AppCard';
@@ -16,13 +17,18 @@ export default function LoginScreen({ navigation }) {
   const [state, presenter] = usePresenter(() => new LoginPresenter(navigation));
   const [form, setForm] = useState({ email: '', password: '' });
 
+  // Trigger haptics when the presenter finishes its job
+  useEffect(() => {
+    if (state.status === 'error') notifyError();
+    if (state.status === 'success') notifySuccess();
+  }, [state.status]);
+
   const change = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value }));
     presenter.setField(key, value);
   };
 
   const submit = () => {
-    // Guard: Prevent double-tap if already loading
     if (state.status === 'loading') return;
     presenter.form = { ...form };
     presenter.submit();
@@ -75,7 +81,7 @@ export default function LoginScreen({ navigation }) {
                   label="Sign in"
                   variant="amber"
                   loading={state.status === 'loading'}
-                  disabled={state.status === 'loading'} // Added explicit disabled state
+                  disabled={state.status === 'loading'}
                   onPress={submit}
                   style={{ marginTop: spacing(2) }}
               />

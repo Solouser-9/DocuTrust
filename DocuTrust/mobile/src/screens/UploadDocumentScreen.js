@@ -8,6 +8,7 @@ import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
 import { UploadDocumentPresenter } from '../microservices/documents/presenters';
 import { DOC_TYPES, REMINDER_CHOICES } from '../microservices/documents/model';
+import { notifySuccess, notifyError } from '../core/utils/haptics';
 import Screen from '../components/Screen';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
@@ -26,6 +27,12 @@ export default function UploadDocumentScreen({ navigation }) {
     useEffect(() => {
         presenter.load();
     }, [presenter]);
+
+    // Trigger haptics when the presenter finishes its job
+    useEffect(() => {
+        if (state.status === 'error') notifyError();
+        if (state.status === 'success') notifySuccess();
+    }, [state.status]);
 
     const pick = async () => {
         const result = await DocumentPicker.getDocumentAsync({

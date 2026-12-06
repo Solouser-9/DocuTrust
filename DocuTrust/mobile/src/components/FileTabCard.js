@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { shadow } from '../core/theme/shadows';
@@ -12,29 +13,30 @@ import StampBadge from './StampBadge';
 export default function FileTabCard({ doc, onPress, meta, right, style }) {
   const styles = useThemedStyles(makeStyles);
   return (
-      <TouchableOpacity onPress={onPress} disabled={!onPress} activeOpacity={0.9} style={[styles.card, style]}>
-        <View style={[styles.strip, { backgroundColor: docTypeColor(doc.docType) }]} />
-        <View style={styles.body}>
-          <Text style={styles.eyebrow}>{docTypeLabel(doc.docType)}</Text>
-          <Text style={styles.title} numberOfLines={1}>{doc.title}</Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {meta || `${relativeTime(doc.updatedAt || doc.createdAt)} · ${formatBytes(doc.fileSize)}`}
-          </Text>
-        </View>
+      <Animated.View sharedTransitionTag={`doc-card-${doc.id}`} style={[styles.card, style]}>
+        <TouchableOpacity onPress={onPress} disabled={!onPress} activeOpacity={0.9} style={styles.touchable}>
+          <View style={[styles.strip, { backgroundColor: docTypeColor(doc.docType) }]} />
+          <View style={styles.body}>
+            <Text style={styles.eyebrow}>{docTypeLabel(doc.docType)}</Text>
+            <Animated.Text sharedTransitionTag={`doc-title-${doc.id}`} style={styles.title} numberOfLines={1}>
+              {doc.title}
+            </Animated.Text>
+            <Text style={styles.meta} numberOfLines={1}>
+              {meta || `${relativeTime(doc.updatedAt || doc.createdAt)} · ${formatBytes(doc.fileSize)}`}
+            </Text>
+          </View>
 
-        {/* Added wrapper to contain the badge and prevent it from overflowing */}
-        <View style={styles.rightWrapper}>
-          {right !== undefined ? right : <StampBadge status={doc.status} small />}
-        </View>
-
-      </TouchableOpacity>
+          {/* Added wrapper to contain the badge and prevent it from overflowing */}
+          <View style={styles.rightWrapper}>
+            {right !== undefined ? right : <StampBadge status={doc.status} small />}
+          </View>
+        </TouchableOpacity>
+      </Animated.View>
   );
 }
 
 const makeStyles = (palette) => StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: palette.paper,
     borderRadius: radius.card,
     borderWidth: 1,
@@ -42,6 +44,10 @@ const makeStyles = (palette) => StyleSheet.create({
     overflow: 'hidden',
     marginBottom: spacing(2.5),
     ...shadow,
+  },
+  touchable: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   strip: { width: 4, alignSelf: 'stretch' },
   body: { flex: 1, padding: spacing(3), paddingRight: spacing(2) },

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
@@ -58,16 +59,18 @@ export default function SharesScreen({ navigation }) {
                   {items.map((share) => {
                     const status = shareStatus(share);
                     return (
-                        <AppCard key={String(share.id)} onPress={() => navigation.navigate('ShareDetail', { id: share.id })} style={styles.card}>
-                          <View style={styles.cardTop}>
-                            <Text style={styles.title} numberOfLines={1}>{share.documentTitle || share.title || 'Document'}</Text>
-                            <StampBadge status={status} small />
-                          </View>
-                          <Text style={type.caption}>
-                            {share.permission === 'download' ? 'View + download' : 'View only'} · {relativeTime(share.expiresAt)} · {share.viewCount || 0}
-                            {share.maxViews ? `/${share.maxViews}` : ''} views
-                          </Text>
-                        </AppCard>
+                        <Animated.View key={String(share.id)} sharedTransitionTag={`share-card-${share.id}`} style={styles.cardWrapper}>
+                          <AppCard onPress={() => navigation.navigate('ShareDetail', { id: share.id })}>
+                            <View style={styles.cardTop}>
+                              <Animated.Text sharedTransitionTag={`share-title-${share.id}`} style={styles.title} numberOfLines={1}>{share.documentTitle || share.title || 'Document'}</Animated.Text>
+                              <StampBadge status={status} small />
+                            </View>
+                            <Text style={type.caption}>
+                              {share.permission === 'download' ? 'View + download' : 'View only'} · {relativeTime(share.expiresAt)} · {share.viewCount || 0}
+                              {share.maxViews ? `/${share.maxViews}` : ''} views
+                            </Text>
+                          </AppCard>
+                        </Animated.View>
                     );
                   })}
                   <AppButton label="Create share" variant="amber" onPress={() => navigation.navigate('CreateShare')} style={{ marginTop: spacing(2) }} />
@@ -77,7 +80,7 @@ export default function SharesScreen({ navigation }) {
             <EmptyState variant="share" title="No incoming shares" message="When someone shares a document directly with you, it appears here." />
         ) : (
             incoming.map((share) => (
-                <AppCard key={String(share.id)} style={styles.card}>
+                <AppCard key={String(share.id)} style={styles.cardWrapper}>
                   <View style={styles.cardTop}>
                     <Text style={styles.title} numberOfLines={1}>{share.documentTitle || share.title || 'Document'}</Text>
                     <StampBadge status={share.permission === 'download' ? 'approved' : 'info'} label={share.permission === 'download' ? 'Download' : 'View'} small />
@@ -91,7 +94,7 @@ export default function SharesScreen({ navigation }) {
 }
 
 const makeStyles = (palette) => StyleSheet.create({
-  card: { marginBottom: spacing(2.5) },
+  cardWrapper: { marginBottom: spacing(2.5) },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing(1.5) },
   title: { fontFamily: SERIF, fontSize: 16, fontWeight: '700', color: palette.ink, flex: 1, flexShrink: 1, minWidth: 0, marginRight: spacing(2) },
 });

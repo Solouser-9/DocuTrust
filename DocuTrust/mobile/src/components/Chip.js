@@ -3,12 +3,19 @@ import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
+import { tapLight } from '../core/utils/haptics';
 
 export default function Chip({ label, active, onPress, style }) {
   const styles = useThemedStyles(makeStyles);
+
+  const handlePress = (e) => {
+    tapLight();
+    if (onPress) onPress(e);
+  };
+
   return (
       <TouchableOpacity
-          onPress={onPress}
+          onPress={handlePress}
           activeOpacity={0.8}
           disabled={!onPress}
           style={[styles.chip, active && styles.active, !onPress && styles.static, style]}

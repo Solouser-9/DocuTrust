@@ -3,24 +3,31 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
+import { tapLight } from '../core/utils/haptics';
 
 export default function SegmentedTabs({ options, value, onChange, style }) {
   const styles = useThemedStyles(makeStyles);
+
+  const handlePress = (val) => {
+    tapLight();
+    if (onChange) onChange(val);
+  };
+
   return (
-    <View style={[styles.track, style]}>
-      {options.map((opt) => {
-        const active = opt.value === value;
-        return (
-          <TouchableOpacity
-            key={opt.value}
-            onPress={() => onChange && onChange(opt.value)}
-            style={[styles.seg, active && styles.segActive]}
-          >
-            <Text style={[styles.text, active && styles.textActive]}>{opt.label}</Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
+      <View style={[styles.track, style]}>
+        {options.map((opt) => {
+          const active = opt.value === value;
+          return (
+              <TouchableOpacity
+                  key={opt.value}
+                  onPress={() => handlePress(opt.value)}
+                  style={[styles.seg, active && styles.segActive]}
+              >
+                <Text style={[styles.text, active && styles.textActive]}>{opt.label}</Text>
+              </TouchableOpacity>
+          );
+        })}
+      </View>
   );
 }
 

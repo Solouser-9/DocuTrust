@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
+import { radius } from '../core/theme/radius';
+import { shadow } from '../core/theme/shadows';
 import { spacing } from '../core/theme/spacing';
-import { type } from '../core/theme/typography';
+import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
 import { FolderDetailPresenter } from '../microservices/folders/presenters';
 import { usePullRefresh } from '../core/utils/usePullRefresh';
@@ -30,67 +33,74 @@ export default function FolderDetailScreen({ navigation, route }) {
   }, [presenter, id]);
 
   return (
-    <Screen
-      title={folder ? folder.name : 'Folder'}
-      eyebrow={`${(data.items || []).length} document${(data.items || []).length === 1 ? '' : 's'}`}
-      onBack={() => navigation.goBack()}
-      loading={state.status === 'loading' && !data.items.length}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-    >
-      {state.status === 'error' && !(data.items || []).length ? (
-        <EmptyState variant="vault" title="Folder unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
-      ) : (data.items || []).length ? (
-        data.items.map((doc) => <FileTabCard key={String(doc.id)} doc={doc} onPress={() => navigation.navigate('DocumentDetail', { id: doc.id })} />)
-      ) : (
-        <EmptyState variant="folder" title="Empty drawer" message="Move documents here from their detail page." actionLabel="Upload here" onAction={() => navigation.navigate('UploadDocument')} />
-      )}
+      <Screen
+          title={folder ? folder.name : 'Folder'}
+          eyebrow={`${(data.items || []).length} document${(data.items || []).length === 1 ? '' : 's'}`}
+          onBack={() => navigation.goBack()}
+          loading={state.status === 'loading' && !data.items.length}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+      >
+        {folder && state.status !== 'error' ? (
+            <Animated.View sharedTransitionTag={`folder-card-${folder.id}`} style={styles.folderHero}>
+              <Text style={styles.count}>{String((data.items || []).length)}</Text>
+              <Animated.Text sharedTransitionTag={`folder-title-${folder.id}`} style={styles.folderName} numberOfLines={1}>{folder.name}</Animated.Text>
+            </Animated.View>
+        ) : null}
 
-      {folder ? (
-        <AppCard style={styles.housekeepingCard}>
-          <Text style={styles.eyebrow}>Housekeeping</Text>
-          <View style={styles.row}>
-            <AppButton label="Rename" variant="ghost" small onPress={() => {
-              setName(folder.name);
-              setRenaming(true);
-            }} style={styles.actionButton} />
-            <AppButton label="Delete folder" variant="coral" small onPress={() => setConfirmDelete(true)} style={[styles.actionButton, styles.deleteButton]} />
-          </View>
-          <Text style={[type.caption, styles.caption]} >Deleting the folder keeps every document — they simply become loose.</Text>
-        </AppCard>
-      ) : null}
+        {state.status === 'error' && !(data.items || []).length ? (
+            <EmptyState variant="vault" title="Folder unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
+        ) : (data.items || []).length ? (
+            data.items.map((doc) => <FileTabCard key={String(doc.id)} doc={doc} onPress={() => navigation.navigate('DocumentDetail', { id: doc.id })} />)
+        ) : (
+            <EmptyState variant="folder" title="Empty drawer" message="Move documents here from their detail page." actionLabel="Upload here" onAction={() => navigation.navigate('UploadDocument')} />
+        )}
 
-      <ConfirmDialog
-        visible={renaming}
-        title="Rename folder"
-        confirmLabel="Rename"
-        cancelLabel="Keep as is"
-        onCancel={() => setRenaming(false)}
-        onConfirm={async () => {
-          const ok = await presenter.rename(name);
-          if (ok) setRenaming(false);
-        }}
-        extra={
-          <View style={styles.dialogInputWrap}>
-            <Text style={styles.eyebrow}>Folder name</Text>
-            <AppInput label="" value={name} onChangeText={setName} />
-          </View>
-        }
-      />
+        {folder ? (
+            <AppCard style={styles.housekeepingCard}>
+              <Text style={styles.eyebrow}>Housekeeping</Text>
+              <View style={styles.row}>
+                <AppButton label="Rename" variant="ghost" small onPress={() => {
+                  setName(folder.name);
+                  setRenaming(true);
+                }} style={styles.actionButton} />
+                <AppButton label="Delete folder" variant="coral" small onPress={() => setConfirmDelete(true)} style={[styles.actionButton, styles.deleteButton]} />
+              </View>
+              <Text style={[type.caption, styles.caption]} >Deleting the folder keeps every document — they simply become loose.</Text>
+            </AppCard>
+        ) : null}
 
-      <ConfirmDialog
-        visible={confirmDelete}
-        title="Delete this folder?"
-        message="Documents inside are kept and unassigned. This cannot be undone."
-        confirmLabel="Delete folder"
-        danger
-        onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => {
-          setConfirmDelete(false);
-          presenter.remove();
-        }}
-      />
-    </Screen>
+        <ConfirmDialog
+            visible={renaming}
+            title="Rename folder"
+            confirmLabel="Rename"
+            cancelLabel="Keep as is"
+            onCancel={() => setRenaming(false)}
+            onConfirm={async () => {
+              const ok = await presenter.rename(name);
+              if (ok) setRenaming(false);
+            }}
+            extra={
+              <View style={styles.dialogInputWrap}>
+                <Text style={styles.eyebrow}>Folder name</Text>
+                <AppInput label="" value={name} onChangeText={setName} />
+              </View>
+            }
+        />
+
+        <ConfirmDialog
+            visible={confirmDelete}
+            title="Delete this folder?"
+            message="Documents inside are kept and unassigned. This cannot be undone."
+            confirmLabel="Delete folder"
+            danger
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={() => {
+              setConfirmDelete(false);
+              presenter.remove();
+            }}
+        />
+      </Screen>
   );
 }
 
@@ -113,4 +123,15 @@ const makeStyles = (palette) => StyleSheet.create({
   dialogInputWrap: {
     marginTop: spacing(2),
   },
+  folderHero: {
+    backgroundColor: palette.paper,
+    borderRadius: radius.card,
+    padding: spacing(4),
+    marginBottom: spacing(4),
+    borderWidth: 1,
+    borderColor: palette.line,
+    ...shadow,
+  },
+  count: { fontFamily: SERIF, fontSize: 28, fontWeight: '700', color: palette.amberText },
+  folderName: { fontSize: 14.5, fontWeight: '600', color: palette.ink, marginTop: spacing(1) },
 });

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
+import { shadow } from '../core/theme/shadows';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -45,9 +47,11 @@ export default function DocumentDetailScreen({ navigation, route }) {
             {doc ? (
                 <View style={styles.content}>
                     {/* Hero: identity, status and the facts that matter */}
-                    <AppCard>
+                    <Animated.View sharedTransitionTag={`doc-card-${doc.id}`} style={styles.heroCard}>
                         <Text style={styles.typeEyebrow}>{docTypeLabel(doc.docType)}</Text>
-                        <Text style={styles.fileTitle}>{doc.title}</Text>
+                        <Animated.Text sharedTransitionTag={`doc-title-${doc.id}`} style={styles.fileTitle}>
+                            {doc.title}
+                        </Animated.Text>
                         <View style={styles.stampRow}>
                             <StampBadge status={doc.status} />
                             {showReviewBadge ? <StampBadge status="pending_review" style={styles.reviewBadgeSpacer} /> : null}
@@ -60,7 +64,7 @@ export default function DocumentDetailScreen({ navigation, route }) {
                         ) : (
                             <Text style={styles.expiryNote}>No expiry recorded for this document.</Text>
                         )}
-                    </AppCard>
+                    </Animated.View>
 
                     {/* The record */}
                     <SectionHeader eyebrow="The record" title="Details" />
@@ -117,6 +121,14 @@ export default function DocumentDetailScreen({ navigation, route }) {
 
 const makeStyles = (palette) => StyleSheet.create({
     content: { paddingBottom: spacing(20) },
+    heroCard: {
+        backgroundColor: palette.paper,
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: palette.line,
+        padding: spacing(4),
+        ...shadow,
+    },
     typeEyebrow: { ...type.micro, color: palette.amberText, marginBottom: spacing(1) },
     fileTitle: { fontFamily: SERIF, fontSize: 22, fontWeight: '700', color: palette.ink, lineHeight: 28 },
     stampRow: { flexDirection: 'row', marginTop: spacing(3) },

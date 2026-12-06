@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
@@ -33,101 +34,103 @@ export default function ShareDetailScreen({ navigation, route }) {
 
   if (state.status === 'empty') {
     return (
-      <Screen title="Share" onBack={() => navigation.goBack()}>
-        <EmptyState variant="share" title="Share not found" message="It may have been deleted." />
-      </Screen>
+        <Screen title="Share" onBack={() => navigation.goBack()}>
+          <EmptyState variant="share" title="Share not found" message="It may have been deleted." />
+        </Screen>
     );
   }
 
   return (
-    <Screen
-      title="Share detail"
-      eyebrow={share ? share.documentTitle || share.title : ''}
-      onBack={() => navigation.goBack()}
-      loading={state.status === 'loading' && !share}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-    >
-      {share ? (
-        <View>
-          {/* Hero */}
-          <AppCard>
-            <View style={styles.headRow}>
-              <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">{share.documentTitle || share.title || 'Document'}</Text>
-              <StampBadge status={data.status || 'active'} />
-            </View>
-            <Text style={type.caption}>
-              {share.permission === 'download' ? 'View + download' : 'View only'} · expires {relativeTime(share.expiresAt)}
-            </Text>
-          </AppCard>
+      <Screen
+          title="Share detail"
+          eyebrow={share ? share.documentTitle || share.title : ''}
+          onBack={() => navigation.goBack()}
+          loading={state.status === 'loading' && !share}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+      >
+        {share ? (
+            <View>
+              {/* Hero */}
+              <Animated.View sharedTransitionTag={`share-card-${share.id}`}>
+                <AppCard>
+                  <View style={styles.headRow}>
+                    <Animated.Text sharedTransitionTag={`share-title-${share.id}`} style={styles.title} numberOfLines={1} ellipsizeMode="tail">{share.documentTitle || share.title || 'Document'}</Animated.Text>
+                    <StampBadge status={data.status || 'active'} />
+                  </View>
+                  <Text style={type.caption}>
+                    {share.permission === 'download' ? 'View + download' : 'View only'} · expires {relativeTime(share.expiresAt)}
+                  </Text>
+                </AppCard>
+              </Animated.View>
 
-          {/* The link */}
-          <SectionHeader eyebrow="The link" title="Token & access" />
-          <AppCard>
-            <Text style={styles.eyebrow}>The link token</Text>
-            {/* H-3: server field is linkToken (share.token never existed) */}
-            <Text style={styles.token} numberOfLines={2}>{share.linkToken || '—'}</Text>
-            <AppButton label="Copy token" variant="ghost" small onPress={() => presenter.copyLink(share)} style={styles.copyButton} />
-            <Text style={[type.caption, styles.tokenNote]}>Anyone with this token can open the share at /api/public/shares/&lt;token&gt;.</Text>
-          </AppCard>
-
-          {/* Usage */}
-          <SectionHeader eyebrow="Usage" title="Views & limits" />
-          <AppCard style={styles.listCard}>
-            <ListItem title="Views" value right={<Text style={styles.statNum}>{String(stats.viewCount !== undefined ? stats.viewCount : share.viewCount || 0)}</Text>} />
-            <ListItem title="View limit" value right={<Text style={type.caption}>{share.maxViews ? `${share.maxViews} max` : 'Unlimited'}</Text>} />
-            <ListItem title="Passcode" value right={<Text style={type.caption}>{share.passcodeRequired ? 'Required' : share.passcode ? 'Set' : 'None'}</Text>} />
-            <ListItem title="Last opened" value right={<Text style={type.caption}>{stats.lastViewedAt ? relativeTime(stats.lastViewedAt) : 'Never'}</Text>} last />
-          </AppCard>
-
-          {stats.history && stats.history.length ? (
-            <React.Fragment>
-              <SectionHeader eyebrow="Audit" title="Recent opens" />
-              <AppCard style={styles.listCard}>
-                {stats.history.slice(0, 5).map((h, i) => (
-                  <ListItem key={String(i)} title={h.action || 'Opened'} value right={<Text style={type.caption}>{relativeTime(h.createdAt)}</Text>} last={i === Math.min(4, stats.history.length - 1)} />
-                ))}
+              {/* The link */}
+              <SectionHeader eyebrow="The link" title="Token & access" />
+              <AppCard>
+                <Text style={styles.eyebrow}>The link token</Text>
+                {/* H-3: server field is linkToken (share.token never existed) */}
+                <Text style={styles.token} numberOfLines={2}>{share.linkToken || '—'}</Text>
+                <AppButton label="Copy token" variant="ghost" small onPress={() => presenter.copyLink(share)} style={styles.copyButton} />
+                <Text style={[type.caption, styles.tokenNote]}>Anyone with this token can open the share at /api/public/shares/&lt;token&gt;.</Text>
               </AppCard>
-            </React.Fragment>
-          ) : null}
 
-          {/* Danger zone */}
-          <View style={styles.actions}>
-            {data.status !== 'revoked' ? (
-              <AppButton label="Revoke now" variant="coral" onPress={() => setConfirm('revoke')} />
-            ) : null}
-            <AppButton label="Delete share record" variant="ghost" onPress={() => setConfirm('remove')} />
-          </View>
-        </View>
-      ) : state.status === 'error' ? (
-        <EmptyState variant="share" title="Share unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
-      ) : null}
+              {/* Usage */}
+              <SectionHeader eyebrow="Usage" title="Views & limits" />
+              <AppCard style={styles.listCard}>
+                <ListItem title="Views" value right={<Text style={styles.statNum}>{String(stats.viewCount !== undefined ? stats.viewCount : share.viewCount || 0)}</Text>} />
+                <ListItem title="View limit" value right={<Text style={type.caption}>{share.maxViews ? `${share.maxViews} max` : 'Unlimited'}</Text>} />
+                <ListItem title="Passcode" value right={<Text style={type.caption}>{share.passcodeRequired ? 'Required' : share.passcode ? 'Set' : 'None'}</Text>} />
+                <ListItem title="Last opened" value right={<Text style={type.caption}>{stats.lastViewedAt ? relativeTime(stats.lastViewedAt) : 'Never'}</Text>} last />
+              </AppCard>
 
-      <ConfirmDialog
-        visible={confirm === 'revoke'}
-        title="Revoke this share?"
-        message="Openers are refused immediately with SHARE_REVOKED. This cannot be undone."
-        confirmLabel="Revoke"
-        danger
-        onCancel={() => setConfirm(null)}
-        onConfirm={() => {
-          setConfirm(null);
-          presenter.revoke();
-        }}
-      />
-      <ConfirmDialog
-        visible={confirm === 'remove'}
-        title="Delete share record?"
-        message="Removes the share from your ledger. Existing link rules stop applying."
-        confirmLabel="Delete"
-        danger
-        onCancel={() => setConfirm(null)}
-        onConfirm={() => {
-          setConfirm(null);
-          presenter.remove();
-        }}
-      />
-    </Screen>
+              {stats.history && stats.history.length ? (
+                  <React.Fragment>
+                    <SectionHeader eyebrow="Audit" title="Recent opens" />
+                    <AppCard style={styles.listCard}>
+                      {stats.history.slice(0, 5).map((h, i) => (
+                          <ListItem key={String(i)} title={h.action || 'Opened'} value right={<Text style={type.caption}>{relativeTime(h.createdAt)}</Text>} last={i === Math.min(4, stats.history.length - 1)} />
+                      ))}
+                    </AppCard>
+                  </React.Fragment>
+              ) : null}
+
+              {/* Danger zone */}
+              <View style={styles.actions}>
+                {data.status !== 'revoked' ? (
+                    <AppButton label="Revoke now" variant="coral" onPress={() => setConfirm('revoke')} />
+                ) : null}
+                <AppButton label="Delete share record" variant="ghost" onPress={() => setConfirm('remove')} />
+              </View>
+            </View>
+        ) : state.status === 'error' ? (
+            <EmptyState variant="share" title="Share unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
+        ) : null}
+
+        <ConfirmDialog
+            visible={confirm === 'revoke'}
+            title="Revoke this share?"
+            message="Openers are refused immediately with SHARE_REVOKED. This cannot be undone."
+            confirmLabel="Revoke"
+            danger
+            onCancel={() => setConfirm(null)}
+            onConfirm={() => {
+              setConfirm(null);
+              presenter.revoke();
+            }}
+        />
+        <ConfirmDialog
+            visible={confirm === 'remove'}
+            title="Delete share record?"
+            message="Removes the share from your ledger. Existing link rules stop applying."
+            confirmLabel="Delete"
+            danger
+            onCancel={() => setConfirm(null)}
+            onConfirm={() => {
+              setConfirm(null);
+              presenter.remove();
+            }}
+        />
+      </Screen>
   );
 }
 

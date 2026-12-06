@@ -9,6 +9,7 @@ import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { AuthStore } from '../core/store/AuthStore';
 import { SCREEN_REGISTRY } from '../screens';
+import { select } from '../core/utils/haptics';
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -18,12 +19,8 @@ const linking = {
     config: { screens: { PublicVerify: 'verify/:token' } },
 };
 
-// Per-scheme navigator chrome: build from the active palette so the whole
-// navigation shell (backgrounds, cards, borders) follows dark mode.
 const makeScreenOptions = (palette) => ({ headerShown: false, contentStyle: { backgroundColor: palette.parchment } });
 
-// Tab icons come from @expo/vector-icons, which ships bundled with Expo —
-// no additional dependency. Filled glyph while focused, outline otherwise.
 const TAB_ICONS = {
     vault: { filled: 'folder', outline: 'folder-outline' },
     shares: { filled: 'share-social', outline: 'share-social-outline' },
@@ -61,8 +58,6 @@ function VaultStack() {
             <Stack.Screen name="CreateVerification" component={SCREEN_REGISTRY.CreateVerification.component} options={{ presentation: 'modal' }} />
             <Stack.Screen name="VerificationDetail" component={SCREEN_REGISTRY.VerificationDetail.component} />
             <Stack.Screen name="VerificationRequests" component={SCREEN_REGISTRY.VerificationRequests.component} />
-
-            {/* FIXED: Added CreateShare and ShareDetail here so the Share button works from Document Detail */}
             <Stack.Screen name="CreateShare" component={SCREEN_REGISTRY.CreateShare.component} options={{ presentation: 'modal' }} />
             <Stack.Screen name="ShareDetail" component={SCREEN_REGISTRY.ShareDetail.component} />
         </Stack.Navigator>
@@ -86,9 +81,6 @@ function AlertsStack() {
         <Stack.Navigator initialRouteName="Notifications" screenOptions={makeScreenOptions(palette)}>
             <Stack.Screen name="Notifications" component={SCREEN_REGISTRY.Notifications.component} />
             <Stack.Screen name="NotificationPrefs" component={SCREEN_REGISTRY.NotificationPrefs.component} options={{ presentation: 'modal' }} />
-            {/* Notification taps deep-link into these (model.js routeFor); bare-name
-                navigation from this tab needs them mounted here (same pattern as
-                CreateShare/ShareDetail in VaultStack). */}
             <Stack.Screen name="DocumentDetail" component={SCREEN_REGISTRY.DocumentDetail.component} />
             <Stack.Screen name="ShareDetail" component={SCREEN_REGISTRY.ShareDetail.component} />
             <Stack.Screen name="VerificationDetail" component={SCREEN_REGISTRY.VerificationDetail.component} />
@@ -117,6 +109,7 @@ function MainTabs() {
     return (
         <Tabs.Navigator
             initialRouteName="Vault"
+            screenListeners={{ tabPress: () => select() }}
             screenOptions={{
                 headerShown: false,
                 tabBarActiveTintColor: palette.amber,
@@ -182,7 +175,6 @@ function AuthStack() {
             <Stack.Screen name="ForgotPassword" component={SCREEN_REGISTRY.ForgotPassword.component} />
             <Stack.Screen name="ResetPassword" component={SCREEN_REGISTRY.ResetPassword.component} />
             <Stack.Screen name="Mfa" component={SCREEN_REGISTRY.Mfa.component} />
-            {/* Public proof screens: deep links must resolve while signed out too */}
             <Stack.Screen name="PublicVerify" component={SCREEN_REGISTRY.PublicVerify.component} />
             <Stack.Screen name="PublicVerifyResult" component={SCREEN_REGISTRY.PublicVerifyResult.component} />
         </Stack.Navigator>
@@ -214,8 +206,6 @@ export default function RootNavigator() {
     const isAdmin = !!(user && user.role === 'admin');
     const isManager = !!(user && (user.role === 'admin' || user.role === 'org_manager'));
 
-    // NavigationContainer theme derived from the active scheme: base presets
-    // per scheme, then override every colour with our palette keys.
     const navTheme = useMemo(() => {
         const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
         return {
