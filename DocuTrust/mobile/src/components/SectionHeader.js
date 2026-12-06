@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 
 // Eyebrow label + serif title + optional right-hand action link.
 export default function SectionHeader({ eyebrow, title, actionLabel, onAction, style }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.row, style]}>
       <View style={styles.content}>
@@ -21,7 +22,7 @@ export default function SectionHeader({ eyebrow, title, actionLabel, onAction, s
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', marginTop: spacing(4), marginBottom: spacing(2.5) },
   content: { flex: 1, flexShrink: 1, minWidth: 0, paddingRight: spacing(2) },
   eyebrow: { ...type.micro, marginBottom: 2 },

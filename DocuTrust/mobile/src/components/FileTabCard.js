@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
 
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { shadow } from '../core/theme/shadows';
 import { spacing } from '../core/theme/spacing';
@@ -62,6 +62,7 @@ import { docTypeColor, docTypeLabel } from '../microservices/documents/model';
 import StampBadge from './StampBadge';
 
 export default function FileTabCard({ doc, onPress, meta, right, style }) {
+  const styles = useThemedStyles(makeStyles);
   return (
       <TouchableOpacity onPress={onPress} disabled={!onPress} activeOpacity={0.9} style={[styles.card, style]}>
         <View style={[styles.strip, { backgroundColor: docTypeColor(doc.docType) }]} />
@@ -82,7 +83,7 @@ export default function FileTabCard({ doc, onPress, meta, right, style }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',

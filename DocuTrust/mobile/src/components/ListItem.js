@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 
 export default function ListItem({ title, subtitle, right, onPress, danger, last, style }) {
+  const styles = useThemedStyles(makeStyles);
   const Wrapper = onPress ? TouchableOpacity : View;
   return (
     <Wrapper onPress={onPress} activeOpacity={0.85} style={[styles.row, !last && styles.bordered, style]}>
@@ -18,7 +19,7 @@ export default function ListItem({ title, subtitle, right, onPress, danger, last
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

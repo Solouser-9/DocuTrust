@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
+import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -11,11 +12,13 @@ import Screen from '../components/Screen';
 import AppCard from '../components/AppCard';
 import AppButton from '../components/AppButton';
 import StampBadge from '../components/StampBadge';
+import SectionHeader from '../components/SectionHeader';
 import ListItem from '../components/ListItem';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
 export default function ShareDetailScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const id = (route && route.params && route.params.id) || null;
   const [state, presenter] = usePresenter(() => new ShareDetailPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load(id));
@@ -47,6 +50,7 @@ export default function ShareDetailScreen({ navigation, route }) {
     >
       {share ? (
         <View>
+          {/* Hero */}
           <AppCard>
             <View style={styles.headRow}>
               <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">{share.documentTitle || share.title || 'Document'}</Text>
@@ -57,15 +61,19 @@ export default function ShareDetailScreen({ navigation, route }) {
             </Text>
           </AppCard>
 
-          <AppCard style={{ marginTop: spacing(3) }}>
+          {/* The link */}
+          <SectionHeader eyebrow="The link" title="Token & access" />
+          <AppCard>
             <Text style={styles.eyebrow}>The link token</Text>
             {/* H-3: server field is linkToken (share.token never existed) */}
             <Text style={styles.token} numberOfLines={2}>{share.linkToken || '—'}</Text>
-            <AppButton label="Copy token" variant="ghost" small onPress={() => presenter.copyLink(share)} style={{ alignSelf: 'flex-start' }} />
-            <Text style={[type.caption, { marginTop: spacing(2) }]}>Anyone with this token can open the share at /api/public/shares/&lt;token&gt;.</Text>
+            <AppButton label="Copy token" variant="ghost" small onPress={() => presenter.copyLink(share)} style={styles.copyButton} />
+            <Text style={[type.caption, styles.tokenNote]}>Anyone with this token can open the share at /api/public/shares/&lt;token&gt;.</Text>
           </AppCard>
 
-          <AppCard style={{ marginTop: spacing(3), padding: 0 }}>
+          {/* Usage */}
+          <SectionHeader eyebrow="Usage" title="Views & limits" />
+          <AppCard style={styles.listCard}>
             <ListItem title="Views" value right={<Text style={styles.statNum}>{String(stats.viewCount !== undefined ? stats.viewCount : share.viewCount || 0)}</Text>} />
             <ListItem title="View limit" value right={<Text style={type.caption}>{share.maxViews ? `${share.maxViews} max` : 'Unlimited'}</Text>} />
             <ListItem title="Passcode" value right={<Text style={type.caption}>{share.passcodeRequired ? 'Required' : share.passcode ? 'Set' : 'None'}</Text>} />
@@ -73,19 +81,26 @@ export default function ShareDetailScreen({ navigation, route }) {
           </AppCard>
 
           {stats.history && stats.history.length ? (
-            <AppCard style={{ marginTop: spacing(3) }}>
-              <Text style={styles.eyebrow}>Recent opens</Text>
-              {stats.history.slice(0, 5).map((h, i) => (
-                <ListItem key={String(i)} title={h.action || 'Opened'} value right={<Text style={type.caption}>{relativeTime(h.createdAt)}</Text>} last={i === Math.min(4, stats.history.length - 1)} />
-              ))}
-            </AppCard>
+            <React.Fragment>
+              <SectionHeader eyebrow="Audit" title="Recent opens" />
+              <AppCard style={styles.listCard}>
+                {stats.history.slice(0, 5).map((h, i) => (
+                  <ListItem key={String(i)} title={h.action || 'Opened'} value right={<Text style={type.caption}>{relativeTime(h.createdAt)}</Text>} last={i === Math.min(4, stats.history.length - 1)} />
+                ))}
+              </AppCard>
+            </React.Fragment>
           ) : null}
 
-          {data.status !== 'revoked' ? (
-            <AppButton label="Revoke now" variant="coral" onPress={() => setConfirm('revoke')} style={{ marginTop: spacing(4) }} />
-          ) : null}
-          <AppButton label="Delete share record" variant="ghost" onPress={() => setConfirm('remove')} style={{ marginTop: spacing(2.5) }} />
+          {/* Danger zone */}
+          <View style={styles.actions}>
+            {data.status !== 'revoked' ? (
+              <AppButton label="Revoke now" variant="coral" onPress={() => setConfirm('revoke')} />
+            ) : null}
+            <AppButton label="Delete share record" variant="ghost" onPress={() => setConfirm('remove')} />
+          </View>
         </View>
+      ) : state.status === 'error' ? (
+        <EmptyState variant="share" title="Share unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
       ) : null}
 
       <ConfirmDialog
@@ -116,10 +131,14 @@ export default function ShareDetailScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing(1.5) },
   title: { fontFamily: SERIF, fontSize: 18, fontWeight: '700', color: palette.ink, flex: 1, marginRight: spacing(2) },
   eyebrow: { ...type.micro, marginBottom: spacing(2) },
-  token: { ...mono, backgroundColor: palette.cream, borderRadius: 8, padding: spacing(2.5), marginBottom: spacing(2.5) },
+  token: { ...mono, backgroundColor: palette.cream, borderRadius: radius.input, padding: spacing(2.5), marginBottom: spacing(2.5) },
+  copyButton: { alignSelf: 'flex-start' },
+  tokenNote: { marginTop: spacing(2) },
+  listCard: { padding: 0 },
   statNum: { fontFamily: SERIF, fontSize: 16, fontWeight: '700', color: palette.ink },
+  actions: { marginTop: spacing(4), gap: spacing(2.5) },
 });

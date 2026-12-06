@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -12,11 +12,13 @@ import AppCard from '../components/AppCard';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import StampBadge from '../components/StampBadge';
+import SectionHeader from '../components/SectionHeader';
 import ListItem from '../components/ListItem';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
 export default function AdminReviewDetailScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const id = (route && route.params && route.params.id) || null;
   const [state, presenter] = usePresenter(() => new AdminReviewDetailPresenter(navigation));
   const [decide, setDecide] = useState(null); // 'rejected' | 'escalated' | 'approved'
@@ -52,6 +54,7 @@ export default function AdminReviewDetailScreen({ navigation, route }) {
     >
       {review ? (
         <View>
+          {/* Hero */}
           <AppCard>
             <View style={styles.headRow}>
               <Text style={styles.title}>{review.targetTitle || review.documentTitle || 'Document'}</Text>
@@ -60,6 +63,8 @@ export default function AdminReviewDetailScreen({ navigation, route }) {
             <Text style={type.caption}>{review.reason || 'Flagged automatically: sensitive document type.'}</Text>
           </AppCard>
 
+          {/* The record */}
+          <SectionHeader eyebrow="The record" title="Document under review" />
           <AppCard style={styles.metaCard}>
             <ListItem title="Document type" value right={<Text style={type.caption}>{docTypeLabel(review.docType || review.targetType)}</Text>} />
             {/* H-3: server field is submitterEmail (ownerName/ownerEmail never existed on AdminReview) */}
@@ -69,27 +74,34 @@ export default function AdminReviewDetailScreen({ navigation, route }) {
           </AppCard>
 
           {review.status === 'pending' ? (
-            <View style={styles.decisionWrap}>
-              <Text style={styles.eyebrow}>Decision</Text>
-              <View style={styles.actions}>
-                <AppButton label="Approve" variant="amber" onPress={() => setDecide('approved')} style={styles.actionButton} />
-                <AppButton label="Reject" variant="coral" onPress={() => setDecide('rejected')} style={styles.actionButton} />
-                <AppButton label="Escalate" variant="ghost" onPress={() => setDecide('escalated')} style={[styles.actionButton, styles.lastActionButton]} />
-              </View>
-              <Text style={[type.caption, styles.noteText]}>
-                Approve makes the document active. Reject notifies the owner with your note. Every decision is written to the audit log.
-              </Text>
-            </View>
+            <React.Fragment>
+              <SectionHeader eyebrow="Your call" title="Decision" />
+              <AppCard>
+                <View style={styles.actions}>
+                  <AppButton label="Approve" variant="amber" onPress={() => setDecide('approved')} style={styles.actionButton} />
+                  <AppButton label="Reject" variant="coral" onPress={() => setDecide('rejected')} style={styles.actionButton} />
+                  <AppButton label="Escalate" variant="ghost" onPress={() => setDecide('escalated')} style={styles.actionButton} />
+                </View>
+                <Text style={[type.caption, styles.noteText]}>
+                  Approve makes the document active. Reject notifies the owner with your note. Every decision is written to the audit log.
+                </Text>
+              </AppCard>
+            </React.Fragment>
           ) : (
-            <AppCard style={styles.recordCard}>
-              <Text style={styles.eyebrow}>
-                Decision: {review.status.charAt(0).toUpperCase() + review.status.slice(1)}
-              </Text>
-              {/* H-3: server field is decisionNote (AdminReview has no note column) */}
-              <Text style={type.caption}>{review.decisionNote || 'No note attached.'}</Text>
-            </AppCard>
+            <React.Fragment>
+              <SectionHeader eyebrow="Stamped" title="Decision record" />
+              <AppCard>
+                <Text style={styles.eyebrow}>
+                  Decision: {review.status.charAt(0).toUpperCase() + review.status.slice(1)}
+                </Text>
+                {/* H-3: server field is decisionNote (AdminReview has no note column) */}
+                <Text style={type.caption}>{review.decisionNote || 'No note attached.'}</Text>
+              </AppCard>
+            </React.Fragment>
           )}
         </View>
+      ) : state.status === 'error' ? (
+        <EmptyState variant="vault" title="Review unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
       ) : null}
 
       <ConfirmDialog
@@ -111,17 +123,14 @@ export default function AdminReviewDetailScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing(1.5) },
   title: { fontFamily: SERIF, fontSize: 18, fontWeight: '700', color: palette.ink, flex: 1, marginRight: spacing(2) },
-  metaCard: { marginTop: spacing(3), padding: 0 },
-  decisionWrap: { marginTop: spacing(4) },
-  eyebrow: { ...type.micro, marginBottom: spacing(2) },
+  metaCard: { padding: 0 },
+  eyebrow: { ...type.micro, marginBottom: spacing(1.5) },
   hash: { ...mono, fontSize: 11 },
-  actions: { flexDirection: 'column' },
-  actionButton: { marginBottom: spacing(2) },
-  lastActionButton: { marginBottom: 0 },
+  actions: { flexDirection: 'row', gap: spacing(2) },
+  actionButton: { flex: 1 },
   noteText: { marginTop: spacing(3) },
-  recordCard: { marginTop: spacing(3) },
   noteBlock: { marginTop: spacing(2) },
 });

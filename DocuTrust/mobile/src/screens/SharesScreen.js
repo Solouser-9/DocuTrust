@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -21,6 +21,7 @@ const TABS = [
 ];
 
 export default function SharesScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new SharesPresenter(navigation));
   const tab = (state.data && state.data.tab) || 'mine';
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load(tab));
@@ -89,7 +90,7 @@ export default function SharesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   card: { marginBottom: spacing(2.5) },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing(1.5) },
   title: { fontFamily: SERIF, fontSize: 16, fontWeight: '700', color: palette.ink, flex: 1, flexShrink: 1, minWidth: 0, marginRight: spacing(2) },

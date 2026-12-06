@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 
 export default function CodeBoxes({
@@ -10,6 +10,7 @@ export default function CodeBoxes({
                                     inputRef,
                                     accessibilityLabel = '6-digit code',
                                   }) {
+  const styles = useThemedStyles(makeStyles);
   const internalInputRef = useRef(null);
   const resolvedInputRef = inputRef || internalInputRef;
 
@@ -40,7 +41,7 @@ export default function CodeBoxes({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   container: {
     width: '100%',
     marginBottom: spacing(2),

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -15,6 +15,7 @@ import EmptyState from '../components/EmptyState';
 
 // Registrar console home: v_admin_stats as serif tiles + quick links.
 export default function AdminDashboardScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new AdminDashboardPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const tiles = (state.data && state.data.tiles) || [];
@@ -69,7 +70,7 @@ function fmt(tileObj) {
   return v === null || v === undefined ? '—' : String(v);
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   gridRow: { flexDirection: 'row' },
   tileGap: { marginLeft: spacing(2.5) },
   rowSpacing: { marginTop: spacing(2.5) },

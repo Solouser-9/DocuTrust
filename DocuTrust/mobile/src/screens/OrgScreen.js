@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -18,6 +18,7 @@ import EmptyState from '../components/EmptyState';
 
 // Org stats as serif tiles + a member preview that hands off to TeamMembers.
 export default function OrgScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new OrgPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const stats = (state.data && state.data.stats) || {};
@@ -80,9 +81,7 @@ export default function OrgScreen({ navigation }) {
               ))}
             </AppCard>
           ) : (
-            <AppCard>
-              <Text style={type.caption}>No members yet. Invite the first custodian or member.</Text>
-            </AppCard>
+            <EmptyState variant="folder" title="No members yet" message="Invite the first custodian or member." actionLabel="Invite member" onAction={() => navigation.navigate('InviteMember')} style={{ paddingVertical: spacing(4) }} />
           )}
 
           <View style={styles.actions}>
@@ -95,7 +94,7 @@ export default function OrgScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   gridRow: { flexDirection: 'row' },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing(2.75), paddingHorizontal: spacing(4) },
   bordered: { borderBottomWidth: 1, borderBottomColor: palette.line },

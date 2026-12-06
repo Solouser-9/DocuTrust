@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 
 export default function SegmentedTabs({ options, value, onChange, style }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.track, style]}>
       {options.map((opt) => {
@@ -23,7 +24,7 @@ export default function SegmentedTabs({ options, value, onChange, style }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   track: {
     flexDirection: 'row',
     backgroundColor: palette.cream,

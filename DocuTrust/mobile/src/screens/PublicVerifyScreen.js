@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { mono, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -10,9 +10,11 @@ import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppCard from '../components/AppCard';
 import EmptyState from '../components/EmptyState';
+import SkeletonRow from '../components/SkeletonRow';
 
 // Public screen: paste a token, or arrive here from a docutrust://verify deep link.
 export default function PublicVerifyScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new PublicVerifyPresenter(navigation));
   const deepLinkToken = (route && route.params && route.params.token) || '';
   const value = (state.data && state.data.token) || deepLinkToken;
@@ -34,7 +36,9 @@ export default function PublicVerifyScreen({ navigation, route }) {
       onBack={navigation.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
     >
       {state.status === 'loading' ? (
-        <EmptyState variant="check" title="Checking the seal…" message="Comparing fingerprints. This takes a second." />
+        <View>
+          {[0, 1, 2].map((i) => <SkeletonRow key={i} height={72} />)}
+        </View>
       ) : (
         <View>
           <Text style={styles.body}>
@@ -51,14 +55,13 @@ export default function PublicVerifyScreen({ navigation, route }) {
             />
             <AppButton label="Verify" variant="amber" onPress={() => presenter.check(value)} style={{ marginTop: spacing(1) }} />
           </AppCard>
-          {state.status === 'error' ? <Text style={styles.error}>{state.error}</Text> : null}
+          {state.status === 'error' ? <EmptyState variant="vault" title="Could not verify" message={state.error} actionLabel="Try again" onAction={() => presenter.check(value)} style={{ paddingVertical: spacing(3) }} /> : null}
         </View>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   body: { ...type.body, lineHeight: 24, marginBottom: spacing(4) },
-  error: { color: palette.coralText, fontSize: 13, marginTop: spacing(2) },
 });

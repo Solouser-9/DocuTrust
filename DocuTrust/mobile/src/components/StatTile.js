@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { shadow } from '../core/theme/shadows';
 import { spacing } from '../core/theme/spacing';
@@ -8,6 +8,8 @@ import { SERIF, type } from '../core/theme/typography';
 
 // Stat tile with a big serif numeral — the vault's ledger look.
 export default function StatTile({ value, label, tone = 'ink', onPress, style }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const Wrapper = onPress ? TouchableOpacity : View;
   return (
     <Wrapper onPress={onPress} activeOpacity={0.9} style={[styles.tile, style]}>
@@ -17,7 +19,7 @@ export default function StatTile({ value, label, tone = 'ink', onPress, style })
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   tile: {
     flex: 1,
     backgroundColor: palette.paper,

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { mono, SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -12,9 +12,12 @@ import Screen from '../components/Screen';
 import AppButton from '../components/AppButton';
 import AppCard from '../components/AppCard';
 import ListItem from '../components/ListItem';
+import SkeletonRow from '../components/SkeletonRow';
 
 // The verdict card: giant rotated stamp, then the proof summary.
 export default function PublicVerifyResultScreen({ navigation, route }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new PublicVerifyResultPresenter(navigation));
 
   useEffect(() => {
@@ -33,7 +36,11 @@ export default function PublicVerifyResultScreen({ navigation, route }) {
       eyebrow="Sealed proof"
       onBack={navigation.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
     >
-      {state.status === 'loading' ? null : (
+      {state.status === 'loading' ? (
+        <View>
+          {[0, 1, 2].map((i) => <SkeletonRow key={i} height={88} />)}
+        </View>
+      ) : (
         <View>
           <View style={styles.verdictWrap}>
             <View style={[styles.verdict, { borderColor: colors[tone] }]}>
@@ -78,7 +85,7 @@ export default function PublicVerifyResultScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   verdictWrap: { flexDirection: 'row', justifyContent: 'center', marginVertical: spacing(5) },
   verdict: {
     transform: [{ rotate: '-2deg' }],

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -17,6 +17,7 @@ import { SERIF } from '../core/theme/typography';
 
 // Grid of folder cards with serif doc counts and an inline create dialog.
 export default function FoldersScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new FoldersPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const [creating, setCreating] = useState(false);
@@ -46,6 +47,8 @@ export default function FoldersScreen({ navigation }) {
     >
       {state.status === 'empty' ? (
         <EmptyState variant="folder" title="No folders yet" message="Group documents by purpose — travel, property, health." actionLabel="Create folder" onAction={() => setCreating(true)} />
+      ) : state.status === 'error' && !items.length ? (
+        <EmptyState variant="vault" title="Folders unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
       ) : (
         <View style={styles.grid}>
           {items.map((f) => (
@@ -80,7 +83,7 @@ export default function FoldersScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   folderCard: { width: '48%', marginBottom: spacing(2.5), padding: spacing(3.5) },
   count: { fontFamily: SERIF, fontSize: 28, fontWeight: '700', color: palette.amberText },

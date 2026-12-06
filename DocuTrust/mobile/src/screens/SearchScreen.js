@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -10,10 +10,12 @@ import SearchBar from '../components/SearchBar';
 import Chip from '../components/Chip';
 import FileTabCard from '../components/FileTabCard';
 import EmptyState from '../components/EmptyState';
+import SkeletonRow from '../components/SkeletonRow';
 import SectionHeader from '../components/SectionHeader';
 
 // Live search with locally-remembered recent queries.
 export default function SearchScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new SearchPresenter(navigation));
   const data = state.data || { recent: [], term: '', items: [] };
 
@@ -41,7 +43,11 @@ export default function SearchScreen({ navigation }) {
         </View>
       ) : null}
 
-      {state.status === 'loading' ? null : state.status === 'empty' ? (
+      {state.status === 'loading' ? (
+        <View>
+          {[0, 1, 2, 3].map((i) => <SkeletonRow key={i} />)}
+        </View>
+      ) : state.status === 'empty' ? (
         <EmptyState variant="search" title={`Nothing for “${data.term}”`} message="Search matches document titles. Try fewer words." />
       ) : state.status === 'error' ? (
         <EmptyState variant="vault" title="Search failed" message={state.error} actionLabel="Try again" onAction={() => presenter.search()} />
@@ -55,7 +61,7 @@ export default function SearchScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   count: { ...type.micro, marginBottom: spacing(2.5) },
 });
