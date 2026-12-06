@@ -1,15 +1,13 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useThemedStyles } from '../core/theme/ThemeProvider';
 
 // Canonical DocuTrust mark: a notary seal — circle top, pointed bottom — with an
 // engraved check. Plain Views only (no images, no vector dependencies).
 // Geometry lives in a 0..100 design space shared verbatim with
-// web/components/Logo.jsx and scripts/gen-brand-assets.mjs; the colors are the
-// exact mobile palette tokens.
-const SEAL = palette.amber; // seal body
-const CHECK = palette.ink;  // engraved check
-const STROKE = 7;           // check stroke width, design units
+// web/components/Logo.jsx and scripts/gen-brand-assets.mjs; the colors come from
+// the active theme palette (ThemeProvider) so the mark follows dark mode too.
+const STROKE = 7; // check stroke width, design units
 
 const POINTS = [
   { x: 34, y: 46 },
@@ -35,6 +33,7 @@ function bar(index) {
 const BARS = [bar(0), bar(1)];
 
 export default function Logo({ size = 40, style }) {
+  const styles = useThemedStyles(makeStyles);
   const u = (v) => (v / 100) * size;
   return (
     <View
@@ -83,15 +82,15 @@ export default function Logo({ size = 40, style }) {
   );
 }
 
-const styles = StyleSheet.create({
-  circle: { position: 'absolute', backgroundColor: SEAL },
+const makeStyles = (palette) => StyleSheet.create({
+  circle: { position: 'absolute', backgroundColor: palette.amber },
   point: {
     position: 'absolute',
     width: 0,
     height: 0,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: SEAL,
+    borderTopColor: palette.amber,
   },
-  bar: { position: 'absolute', backgroundColor: CHECK },
+  bar: { position: 'absolute', backgroundColor: palette.ink },
 });

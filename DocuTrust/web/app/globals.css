@@ -9,27 +9,27 @@
  * and the generated brand assets share one visual system.
  */
 @theme {
-  --color-ink: #0e1b2c;        /* palette.ink — primary text */
-  --color-parchment: #f7f3ea;  /* palette.parchment — app background */
+  --color-ink: #0f172a;        /* palette.ink — primary text */
+  --color-parchment: #f8fafc;  /* palette.parchment — app background */
   --color-paper: #ffffff;      /* palette.paper — cards */
-  --color-seal: #d9a441;       /* palette.amber — the seal, accent fills */
-  --color-seal-text: #8a5e00;  /* palette.amberText — accessible accent text */
-  --color-coral: #e2603f;      /* palette.coral — destructive fills */
-  --color-coral-text: #b03a21; /* palette.coralText — accessible danger text */
-  --color-sage: #7a9e7e;       /* palette.sage — success fills */
-  --color-sage-text: #456d4a;  /* palette.sageText — accessible success text */
-  --color-muted: #58677c;      /* palette.slate — muted text */
-  --color-line: #e5dcc9;       /* palette.line — borders */
-  --color-cream: #efe7d6;      /* palette.cream — subtle fills, chips */
-  --color-info: #5b7c99;       /* palette.documentType.financialStatement */
+  --color-seal: #2563eb;       /* palette.amber — the seal, accent fills */
+  --color-seal-text: #1d4ed8;  /* palette.amberText — accessible accent text */
+  --color-coral: #ef4444;      /* palette.coral — destructive fills */
+  --color-coral-text: #b91c1c; /* palette.coralText — accessible danger text */
+  --color-sage: #10b981;       /* palette.sage — success fills */
+  --color-sage-text: #047857;  /* palette.sageText — accessible success text */
+  --color-muted: #475569;      /* palette.slate — muted text */
+  --color-line: #e2e8f0;       /* palette.line — borders */
+  --color-cream: #f1f5f9;      /* palette.cream — subtle fills, chips */
+  --color-info: #0ea5e9;       /* palette.documentType.financialStatement */
 
   --radius-input: 12px;        /* radius.input */
   --radius-card: 16px;         /* radius.card */
   --radius-sheet: 24px;        /* radius.sheet */
   --radius-chip: 999px;        /* radius.chip */
 
-  --shadow-warm: 0 6px 12px rgb(58 46 30 / 0.08); /* shadows.js: #3A2E1E 8% blur12 y6 */
-  --shadow-lift: 0 18px 44px rgb(58 46 30 / 0.16);
+  --shadow-warm: 0 8px 16px rgb(15 23 42 / 0.06); /* shadows.js: #0F172A 6% blur16 y8 */
+  --shadow-lift: 0 18px 44px rgb(15 23 42 / 0.16);
 
   --font-display: Georgia, "Times New Roman", serif;          /* typography.SERIF */
   --font-mono: Menlo, Consolas, "Liberation Mono", monospace; /* typography.MONO */
@@ -41,19 +41,19 @@
 
 /* Night shift of the same hues: ink-navy canvas, cream ink, the seal carries over. */
 .dark {
-  --color-ink: #e9e4d8;
-  --color-parchment: #0f1723;
-  --color-paper: #16202e;
-  --color-seal: #d9a441;
-  --color-seal-text: #e5b95c;
-  --color-coral: #e2603f;
-  --color-coral-text: #f0907a;
-  --color-sage: #7a9e7e;
-  --color-sage-text: #a3c4a7;
-  --color-muted: #8b99ab;
-  --color-line: #243344;
-  --color-cream: #1d2a3a;
-  --color-info: #7c9cc0;
+  --color-ink: #e2e8f0;
+  --color-parchment: #0b1220;
+  --color-paper: #111a2e;
+  --color-seal: #3b82f6;
+  --color-seal-text: #93c5fd;
+  --color-coral: #f87171;
+  --color-coral-text: #fca5a5;
+  --color-sage: #34d399;
+  --color-sage-text: #6ee7b7;
+  --color-muted: #94a3b8;
+  --color-line: #24304a;
+  --color-cream: #16213a;
+  --color-info: #38bdf8;
   color-scheme: dark;
 }
 
@@ -79,17 +79,17 @@ body {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(52rem 34rem at 12% -8%, rgb(217 164 65 / 0.12), transparent 60%),
-    radial-gradient(44rem 30rem at 88% 2%, rgb(91 124 153 / 0.10), transparent 55%),
-    radial-gradient(64rem 42rem at 50% 112%, rgb(122 158 126 / 0.10), transparent 62%),
+    radial-gradient(52rem 34rem at 12% -8%, rgb(37 99 235 / 0.12), transparent 60%),
+    radial-gradient(44rem 30rem at 88% 2%, rgb(14 165 233 / 0.10), transparent 55%),
+    radial-gradient(64rem 42rem at 50% 112%, rgb(16 185 129 / 0.10), transparent 62%),
     var(--color-parchment);
 }
 
 .dark .backdrop {
   background:
-    radial-gradient(52rem 34rem at 12% -8%, rgb(217 164 65 / 0.07), transparent 60%),
-    radial-gradient(44rem 30rem at 88% 2%, rgb(91 124 153 / 0.08), transparent 55%),
-    radial-gradient(64rem 42rem at 50% 112%, rgb(122 158 126 / 0.06), transparent 62%),
+    radial-gradient(52rem 34rem at 12% -8%, rgb(37 99 235 / 0.07), transparent 60%),
+    radial-gradient(44rem 30rem at 88% 2%, rgb(14 165 233 / 0.08), transparent 55%),
+    radial-gradient(64rem 42rem at 50% 112%, rgb(16 185 129 / 0.06), transparent 62%),
     var(--color-parchment);
 }
 
@@ -128,14 +128,14 @@ body {
 .aurora::before {
   left: -12%;
   top: -14%;
-  background: radial-gradient(closest-side, rgb(217 164 65 / 0.18), transparent 72%);
+  background: radial-gradient(closest-side, rgb(37 99 235 / 0.18), transparent 72%);
   animation: drift-a 26s ease-in-out infinite alternate;
 }
 
 .aurora::after {
   right: -14%;
   bottom: -18%;
-  background: radial-gradient(closest-side, rgb(91 124 153 / 0.16), transparent 72%);
+  background: radial-gradient(closest-side, rgb(14 165 233 / 0.16), transparent 72%);
   animation: drift-b 34s ease-in-out infinite alternate;
 }
 

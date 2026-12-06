@@ -7,17 +7,19 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "docutrust",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F7F3EA",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F8FAFC",
     "ios": {
       "bundleIdentifier": "app.docutrust.mobile",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "icon": "./assets/icon.png"
     },
     "android": {
       "package": "app.docutrust.mobile",
+      "icon": "./assets/icon-192.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F7F3EA"
+        "backgroundColor": "#F8FAFC"
       }
     },
     "plugins": [
@@ -31,7 +33,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#F7F3EA"
+          "backgroundColor": "#F8FAFC"
         }
       ]
     ],

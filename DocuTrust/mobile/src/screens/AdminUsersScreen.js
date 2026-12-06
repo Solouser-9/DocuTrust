@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -19,6 +19,7 @@ import StampBadge from '../components/StampBadge';
 import EmptyState from '../components/EmptyState';
 
 export default function AdminUsersScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new AdminUsersPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const [term, setTerm] = useState('');
@@ -96,7 +97,7 @@ export default function AdminUsersScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   searchBar: { marginBottom: spacing(3) },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginBottom: spacing(2.5) },
   card: { marginBottom: spacing(2.5) },

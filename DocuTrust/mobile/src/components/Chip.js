@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 
 export default function Chip({ label, active, onPress, style }) {
+  const styles = useThemedStyles(makeStyles);
   return (
       <TouchableOpacity
           onPress={onPress}
@@ -17,7 +18,7 @@ export default function Chip({ label, active, onPress, style }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   chip: {
     borderRadius: radius.chip,
     borderWidth: 1.5,

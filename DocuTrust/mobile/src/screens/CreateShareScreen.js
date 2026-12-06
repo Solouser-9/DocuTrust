@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -9,7 +9,6 @@ import { PERMISSIONS } from '../microservices/sharing/model';
 import Screen from '../components/Screen';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
-import AppCard from '../components/AppCard';
 import Chip from '../components/Chip';
 import SegmentedTabs from '../components/SegmentedTabs';
 import EmptyState from '../components/EmptyState';
@@ -20,6 +19,7 @@ const HOUR_STEPS = [
 ];
 
 function Stepper({ label, value, display, onStep }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.stepperRow}>
       <View style={styles.stepperTextWrap}>
@@ -33,6 +33,7 @@ function Stepper({ label, value, display, onStep }) {
 }
 
 export default function CreateShareScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const preselect = (route && route.params && route.params.documentId) || '';
   const [state, presenter] = usePresenter(() => new ShareCreatePresenter(navigation));
   const data = state.data || { docs: [], members: [], mode: 'link' };
@@ -46,7 +47,7 @@ export default function CreateShareScreen({ navigation, route }) {
   const change = (key) => (value) => presenter.setField(key, value);
 
   return (
-    <Screen title="Create a share" eyebrow="Terms of release" onBack={() => navigation.goBack()}>
+    <Screen title="Create a share" eyebrow="Terms of release" onBack={() => navigation.goBack()} loading={state.status === 'loading' && !(data.docs || []).length}>
       {!(data.docs || []).length ? (
         <EmptyState variant="folder" title="Nothing to share yet" message="Only active documents can be shared. Upload one first." />
       ) : (
@@ -85,7 +86,7 @@ export default function CreateShareScreen({ navigation, route }) {
                   ))}
                 </View>
               ) : (
-                <AppCard><Text style={type.caption}>No members found. Direct shares need an organisation.</Text></AppCard>
+                <EmptyState variant="search" title="No members found" message="Direct shares need an organisation - seal a link instead." style={{ paddingVertical: spacing(4) }} />
               )}
               {state.fieldErrors.sharedWithUserId ? <Text style={styles.error}>{state.fieldErrors.sharedWithUserId}</Text> : null}
             </View>
@@ -102,7 +103,7 @@ export default function CreateShareScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   eyebrow: { ...type.micro, marginBottom: spacing(2) },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing(3) },
   stepperRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing(4) },

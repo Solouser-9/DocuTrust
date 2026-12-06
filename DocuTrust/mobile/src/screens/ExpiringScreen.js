@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -21,6 +21,8 @@ const HORIZONS = [
 ];
 
 export default function ExpiringScreen({ navigation }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new ExpiringPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load(horizon));
   const [horizon, setHorizon] = useState('30');
@@ -72,7 +74,7 @@ export default function ExpiringScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing(2.5) },
   typeEyebrow: { ...type.micro, fontSize: 10, marginBottom: spacing(1) },
   title: { fontFamily: SERIF, fontSize: 16, fontWeight: '700', color: palette.ink, marginBottom: 2 },

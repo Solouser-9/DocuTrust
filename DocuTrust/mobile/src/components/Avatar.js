@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { SERIF } from '../core/theme/typography';
 import { API_URL } from '../core/config/env';
 
@@ -8,6 +8,8 @@ import { API_URL } from '../core/config/env';
 // API, served by the public avatars endpoint) it is rendered as a cover image inside the disc;
 // otherwise the warm ink disc with the serif initial remains the fallback.
 export default function Avatar({ name, size = 44, tone = 'ink', style, user }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const initial = ((name || '').trim()[0] || '?').toUpperCase();
   const avatarUri = user && user.avatarUrl ? `${API_URL}${user.avatarUrl}` : null;
   return (
@@ -21,7 +23,7 @@ export default function Avatar({ name, size = 44, tone = 'ink', style, user }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   circle: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   initial: { fontFamily: SERIF, fontWeight: '700', color: palette.parchment },
 });

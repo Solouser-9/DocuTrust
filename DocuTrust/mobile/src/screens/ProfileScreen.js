@@ -1,7 +1,7 @@
 import React, { useCallback, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -20,6 +20,7 @@ import { AuthStore } from '../core/store/AuthStore';
 import * as ImagePicker from 'expo-image-picker';
 
 export default function ProfileScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new ProfilePresenter(navigation));
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -144,7 +145,7 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginTop: spacing(2) },
   avatarSlot: { position: 'relative' },
   avatarBusy: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', borderRadius: 31, backgroundColor: 'rgba(23,23,23,0.45)' },

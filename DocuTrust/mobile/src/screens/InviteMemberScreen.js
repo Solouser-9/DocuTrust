@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -13,6 +13,7 @@ import SegmentedTabs from '../components/SegmentedTabs';
 
 // Invitation form: one email, one role, sealed with a tap.
 export default function InviteMemberScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new InviteMemberPresenter(navigation));
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('member');
@@ -54,7 +55,7 @@ export default function InviteMemberScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   body: { ...type.body, lineHeight: 24, marginBottom: spacing(4) },
   eyebrow: { ...type.micro, marginBottom: spacing(2) },
   error: { color: palette.coralText, fontSize: 12.5, marginBottom: spacing(2) },

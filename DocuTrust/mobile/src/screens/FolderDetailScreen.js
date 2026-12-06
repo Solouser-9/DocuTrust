@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -15,6 +15,7 @@ import EmptyState from '../components/EmptyState';
 import AppInput from '../components/AppInput';
 
 export default function FolderDetailScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const id = (route && route.params && route.params.id) || null;
   const [state, presenter] = usePresenter(() => new FolderDetailPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load(id));
@@ -37,7 +38,9 @@ export default function FolderDetailScreen({ navigation, route }) {
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
-      {(data.items || []).length ? (
+      {state.status === 'error' && !(data.items || []).length ? (
+        <EmptyState variant="vault" title="Folder unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load(id)} />
+      ) : (data.items || []).length ? (
         data.items.map((doc) => <FileTabCard key={String(doc.id)} doc={doc} onPress={() => navigation.navigate('DocumentDetail', { id: doc.id })} />)
       ) : (
         <EmptyState variant="folder" title="Empty drawer" message="Move documents here from their detail page." actionLabel="Upload here" onAction={() => navigation.navigate('UploadDocument')} />
@@ -91,7 +94,7 @@ export default function FolderDetailScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   eyebrow: { ...type.micro, marginBottom: spacing(2) },
   row: { flexDirection: 'row' },
   housekeepingCard: {

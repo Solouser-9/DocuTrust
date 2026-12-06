@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -18,6 +18,7 @@ import EmptyState from '../components/EmptyState';
 
 // Team directory: active roster with role stamps, pending invites below.
 export default function TeamMembersScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new TeamMembersPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const active = (state.data && state.data.active) || [];
@@ -96,7 +97,7 @@ export default function TeamMembersScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing(2.75), paddingHorizontal: spacing(4) },
   bordered: { borderBottomWidth: 1, borderBottomColor: palette.line },
   who: { flex: 1, marginLeft: spacing(2.5) },

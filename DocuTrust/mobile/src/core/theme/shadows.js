@@ -1,13 +1,16 @@
 import { Platform } from 'react-native';
-import { palette } from './palette';
+import { activePalette } from './palette';
 
-// One warm shadow used across cards, sheets and floating actions.
+// One soft, cool shadow across cards, sheets and floating actions —
+// low opacity + large radius reads as "elevated surface", not drop-shadow.
+// shadowColor resolves through activePalette() when the object is spread
+// into a style (inside useThemedStyles factories), so it tracks dark mode.
 export const shadow = Platform.select({
   ios: {
-    shadowColor: palette.shadow,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
+    get shadowColor() { return activePalette().shadow; },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
   },
   android: { elevation: 2 },
   default: {},

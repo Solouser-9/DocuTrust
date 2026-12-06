@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -15,6 +15,7 @@ import StampBadge from '../components/StampBadge';
 import EmptyState from '../components/EmptyState';
 
 export default function AdminReviewQueueScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new AdminQueuePresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load());
   const items = (state.data && state.data.items) || [];
@@ -63,7 +64,7 @@ export default function AdminReviewQueueScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   // NEW STYLE: Added gap for perfect spacing between the filter pills
   chipRow: {
     flexDirection: 'row',

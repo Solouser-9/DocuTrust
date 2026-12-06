@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -10,6 +10,7 @@ import AppCard from '../components/AppCard';
 import EmptyState from '../components/EmptyState';
 
 export default function NotificationsScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new NotificationsPresenter(navigation));
 
   // FIXED: Safely handle missing data so it doesn't crash
@@ -40,7 +41,9 @@ export default function NotificationsScreen({ navigation }) {
           headerRight={markAllBtn}
           loading={state.status === 'loading' && !notifications.length}
       >
-        {notifications.length === 0 ? (
+        {state.status === 'error' && !notifications.length ? (
+            <EmptyState variant="vault" title="Alerts unavailable" message={state.error} actionLabel="Try again" onAction={() => presenter.load()} />
+        ) : notifications.length === 0 ? (
             <EmptyState variant="vault" title="All caught up" message="You have no new notifications." />
         ) : (
             // FIXED: Safely map
@@ -59,7 +62,7 @@ export default function NotificationsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   card: { marginBottom: spacing(2.5), padding: spacing(3) },
   markAllBtn: {
     backgroundColor: palette.cream,

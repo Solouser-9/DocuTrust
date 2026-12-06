@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { type } from '../core/theme/typography';
 import { spacing } from '../core/theme/spacing';
 
@@ -23,11 +23,24 @@ const TONES = {
   info: 'slate',
 };
 
-// Notary-stamp status badge: rotated, dashed ring, letterspaced uppercase.
+// Dashed-ring status badge (kept as the product's verification signature);
+// text colour is mapped per tone through the palette's accessible *Text keys,
+// which are scheme-aware: blue-700 on cream (light) / blue-300 on navy cream
+// (dark) — both >= 8.4:1.
+const makeTEXT_BY_TONE = (palette) => ({
+  amber: palette.amberText,
+  sage: palette.sageText,
+  coral: palette.coralText,
+  slate: palette.slate,
+});
+
 export default function StampBadge({ status, label, tone, small, style }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const textByTone = makeTEXT_BY_TONE(palette);
   const key = tone || TONES[status] || 'slate';
   const color = palette[key] || palette.slate;
-  const textColor = key === 'amber' ? palette.amberText : key === 'slate' ? palette.slate : palette.ink;
+  const textColor = textByTone[key] || palette.ink;
   const text = (label || String(status || '').replace(/_/g, ' ') || '').toUpperCase();
   return (
     <View style={[styles.stamp, small && styles.small, { borderColor: color }, style]}>
@@ -36,7 +49,7 @@ export default function StampBadge({ status, label, tone, small, style }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   stamp: {
     transform: [{ rotate: '-2deg' }],
     borderWidth: 1.5,

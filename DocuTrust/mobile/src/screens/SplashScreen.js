@@ -1,12 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { SERIF, type } from '../core/theme/typography';
 import Logo from '../components/Logo';
 
 // Shown by RootNavigator until AuthStore hydration completes.
 export default function SplashScreen() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.root}>
       <Logo size={64} style={styles.mark} />
@@ -17,7 +18,7 @@ export default function SplashScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.parchment, alignItems: 'center', justifyContent: 'center' },
   mark: { marginBottom: spacing(6) },
   wordmark: { fontFamily: SERIF, fontSize: 30, fontWeight: '700', color: palette.ink, letterSpacing: 0.5 },

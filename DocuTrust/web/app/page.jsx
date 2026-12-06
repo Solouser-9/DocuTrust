@@ -216,7 +216,7 @@ export default function LandingPage() {
 
           <div className="relative mx-auto flex max-w-2xl flex-col items-center text-center">
             <div className="rise">
-              <Logo size={76} className="drop-shadow-[0_18px_30px_rgba(217,164,65,0.35)]" />
+              <Logo size={76} className="drop-shadow-[0_18px_30px_rgba(37,99,235,0.35)]" />
             </div>
             <h1
                 className="rise mt-7 font-display text-4xl font-bold tracking-tight sm:text-5xl"

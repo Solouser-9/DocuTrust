@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -16,6 +16,7 @@ const TABS = [
 ];
 
 export default function RegisterScreen({ navigation }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new RegisterPresenter(navigation));
   const [form, setForm] = useState({ accountType: 'personal', fullName: '', email: '', phone: '', password: '', orgName: '' });
   const accountType = (state.data && state.data.accountType) || form.accountType;
@@ -68,7 +69,7 @@ export default function RegisterScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   lede: { ...type.caption, marginBottom: spacing(4) },
   apiError: { color: palette.coralText, fontSize: 13, marginBottom: spacing(2), textAlign: 'center' },
 });

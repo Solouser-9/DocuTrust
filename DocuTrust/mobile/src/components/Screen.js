@@ -10,14 +10,17 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { type } from '../core/theme/typography';
 import { spacing } from '../core/theme/spacing';
 import SkeletonRow from './SkeletonRow';
 
-const Chevron = () => (
+const Chevron = () => {
+  const styles = useThemedStyles(makeStyles);
+  return (
   <View style={styles.chevron} />
 );
+};
 
 // Common chrome for every screen: parchment canvas, serif header, safe area,
 // keyboard-safe scroll body with optional pull-to-refresh and skeleton loading.
@@ -34,6 +37,8 @@ export default function Screen({
   footer,
   padded = true,
 }) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const contentBottomPadding = Math.max(spacing(12), insets.bottom + spacing(4));
   const refreshControl = onRefresh
@@ -79,7 +84,7 @@ export default function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.parchment },
   keyboardView: { flex: 1 },
   header: {
@@ -96,11 +101,11 @@ const styles = StyleSheet.create({
     height: 9,
     borderLeftWidth: 2,
     borderBottomWidth: 2,
-    borderColor: palette.ink,
+    borderColor: palette.amberText,
     transform: [{ rotate: '45deg' }],
   },
   heading: { flex: 1 },
-  eyebrow: { ...type.micro, marginBottom: 2 },
+  eyebrow: { ...type.micro, color: palette.amberText, marginBottom: 2 },
   title: { ...type.title },
   body: { paddingHorizontal: spacing(4), paddingBottom: spacing(12) },
   bodyNoPadding: { paddingHorizontal: 0 },

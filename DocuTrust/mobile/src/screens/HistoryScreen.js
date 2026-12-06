@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -12,6 +12,7 @@ import EmptyState from '../components/EmptyState';
 
 // Append-only document ledger, rendered as the vertical timeline.
 export default function HistoryScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const id = (route && route.params && route.params.id) || null;
   const [state, presenter] = usePresenter(() => new HistoryPresenter(navigation));
   const { refreshing, onRefresh } = usePullRefresh(() => presenter.load(id));
@@ -44,7 +45,7 @@ export default function HistoryScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   ledger: { paddingTop: spacing(1) },
   note: { ...type.caption, marginBottom: spacing(4) },
 });

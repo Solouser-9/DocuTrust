@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '../core/theme/palette';
+import { useTheme, useThemedStyles } from '../core/theme/ThemeProvider';
 import { spacing } from '../core/theme/spacing';
 import { type } from '../core/theme/typography';
 import { usePresenter } from '../mvp/usePresenter';
@@ -8,10 +8,12 @@ import { VerifyEmailPresenter } from '../microservices/auth/presenters';
 import AppButton from '../components/AppButton';
 import Screen from '../components/Screen';
 import StampBadge from '../components/StampBadge';
+import SkeletonRow from '../components/SkeletonRow';
 import EmptyState from '../components/EmptyState';
 
 // Verification landing. The token arrives from the register flow or a mail link.
 export default function VerifyEmailScreen({ navigation, route }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, presenter] = usePresenter(() => new VerifyEmailPresenter(navigation));
   const token = (route && route.params && route.params.token) || null;
   const verified = state.status === 'success' && state.data && state.data.verified;
@@ -35,7 +37,11 @@ export default function VerifyEmailScreen({ navigation, route }) {
         )}
       </View>
 
-      {state.status === 'loading' ? null : verified ? (
+      {state.status === 'loading' ? (
+        <View>
+          {[0, 1].map((i) => <SkeletonRow key={i} height={84} />)}
+        </View>
+      ) : verified ? (
         <View>
           <Text style={styles.body}>
             Your email is confirmed. Shares, verification links and notifications are now fully unlocked.
@@ -62,7 +68,7 @@ export default function VerifyEmailScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette) => StyleSheet.create({
   stampWrap: { flexDirection: 'row', justifyContent: 'center', marginVertical: spacing(5) },
   body: { ...type.body, color: palette.ink, lineHeight: 24 },
 });
