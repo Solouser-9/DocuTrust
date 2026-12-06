@@ -28,9 +28,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ---- canonical tokens (exact mirrors of mobile/src/core/theme/palette.js) ----
-const SEAL = "#D9A441"; // palette.amber — seal body
-const CHECK = "#0E1B2C"; // palette.ink — engraved check
-const PARCHMENT = "#F7F3EA"; // palette.parchment — icon canvas
+const SEAL = "#2563EB"; // palette.amber — seal body
+const CHECK = "#0F172A"; // palette.ink — engraved check
+const PARCHMENT = "#F8FAFC"; // palette.parchment — icon canvas
 
 // ---- mark geometry (0..100 design space, shared with Logo.js / Logo.jsx) ----
 const CIRCLE = { cx: 50, cy: 40, r: 32 };

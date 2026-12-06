@@ -1,8 +1,8 @@
 // Canonical DocuTrust mark — inline SVG twin of mobile/src/components/Logo.js and
 // scripts/gen-brand-assets.mjs: same 0..100 geometry, same mobile palette tokens
 // (palette.amber seal, palette.ink check). Keep the three in sync.
-const SEAL = "#D9A441";  // mobile palette.amber
-const CHECK = "#0E1B2C"; // mobile palette.ink
+const SEAL = "#2563EB";  // mobile palette.amber
+const CHECK = "#0F172A"; // mobile palette.ink
 
 export default function Logo({ size = 40, className = "", title = "DocuTrust seal" }) {
   return (
