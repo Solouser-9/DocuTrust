@@ -10,20 +10,15 @@ export default function Avatar({ name, size = 44, tone = 'ink', style, user }) {
   const [hasError, setHasError] = useState(false);
 
   const initial = ((name || '').trim()[0] || '?').toUpperCase();
-
-  // 1. Safely handle absolute URLs (e.g., Google Auth) vs relative URLs
   const rawUrl = user?.avatarUrl;
   const isAbsolute = rawUrl?.startsWith('http');
-
-  // 2. Cache busting (forces reload if the upload timestamp changes)
-  // Assuming the backend updates `updatedAt` when the avatar changes
   const cacheBuster = user?.updatedAt ? `?v=${new Date(user.updatedAt).getTime()}` : '';
 
   const avatarUri = rawUrl && !hasError
       ? (isAbsolute ? rawUrl : `${API_URL}${rawUrl}${cacheBuster}`)
       : null;
 
-  // Reset error state if the user changes
+  // Reset error state if the user or their URL changes
   useEffect(() => {
     setHasError(false);
   }, [rawUrl]);
@@ -35,7 +30,6 @@ export default function Avatar({ name, size = 44, tone = 'ink', style, user }) {
                 source={{ uri: avatarUri }}
                 resizeMode="cover"
                 style={{ width: size, height: size, borderRadius: size / 2 }}
-                // 3. Fallback to initial if the image fails to load (e.g. offline or deleted)
                 onError={() => setHasError(true)}
             />
         ) : (

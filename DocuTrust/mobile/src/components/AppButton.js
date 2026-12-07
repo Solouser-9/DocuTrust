@@ -5,11 +5,6 @@ import { radius } from '../core/theme/radius';
 import { spacing } from '../core/theme/spacing';
 import { tapLight } from '../core/utils/haptics';
 
-// Vault.io-modern variants — every fg/bg pair verified >=4.5:1 (WCAG AA).
-// Light: white on ink 17.1, white on blue-600 5.2, ink on red-500 4.7.
-// Dark: fills stay light so the text flips to near-black — parchment on
-// ink 15.2, on blue-500 5.1, on red-400 6.8 (white on blue-500 would be
-// 3.7, hence the dark scheme never uses white-on-accent).
 const makeTONES = (palette, scheme) =>
     scheme === 'dark'
         ? {
@@ -20,7 +15,7 @@ const makeTONES = (palette, scheme) =>
         }
         : {
             solid: { bg: palette.ink, fg: '#FFFFFF' },
-            amber: { bg: palette.amber, fg: '#FFFFFF' }, // royal-blue primary CTA
+            amber: { bg: palette.amber, fg: '#FFFFFF' },
             ghost: { bg: 'transparent', fg: palette.ink, bordered: true },
             coral: { bg: palette.coral, fg: palette.ink },
         };
@@ -33,7 +28,9 @@ export default function AppButton({ label, onPress, variant = 'solid', loading, 
     const inactive = disabled || loading;
 
     const handlePress = (e) => {
-        tapLight();
+        if (!inactive) {
+            tapLight();
+        }
         if (onPress) onPress(e);
     };
 

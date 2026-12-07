@@ -11,7 +11,7 @@ import Logo from "@/components/Logo";
 function extractToken(raw) {
   const trimmed = raw.trim();
   if (!trimmed) return "";
-  const match = trimmed.match(/verify\/([A-Za-z0-9_-]+)/);
+  const match = trimmed.match(/verify\/([^\/?#]+)/);
   return match ? match[1] : trimmed;
 }
 
@@ -107,7 +107,6 @@ export default function LandingPage() {
   const trustRef = useRef(null);
   const token = useMemo(() => extractToken(value), [value]);
 
-  // Progressive reveals: [data-reveal] elements fade-rise once, then stay put.
   useEffect(() => {
     const elements = document.querySelectorAll("[data-reveal]");
     const observer = new IntersectionObserver(
@@ -125,9 +124,6 @@ export default function LandingPage() {
     return () => observer.disconnect();
   }, []);
 
-  // Scroll-driven parallax + pinned how-it-works progress + trust-band hue shift
-  // (paper -> ink -> paper). Everything is rAF-throttled and skipped when the
-  // visitor prefers reduced motion.
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
     let frame = 0;
@@ -206,7 +202,6 @@ export default function LandingPage() {
 
   return (
       <>
-        {/* Hero: staged entrance — seal, wordmark, tagline, then the token input. */}
         <section id="verify" className="relative overflow-hidden px-4 pb-16 pt-32 sm:px-6">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div data-parallax="0.16" className="absolute -top-24 left-[8%] h-72 w-72 rounded-full bg-seal/20 blur-3xl" />
@@ -232,9 +227,6 @@ export default function LandingPage() {
               <label htmlFor="token" className="sr-only">
                 Verification link or token
               </label>
-              {/* Single clipped input-group: the wrapper owns radius/border/ring and
-                overflow-hidden clips the children, so the button's right edge and
-                the input's left edge follow the exact same curve as the outline. */}
               <div
                   className={`flex flex-col overflow-hidden rounded-sheet border-2 bg-paper shadow-warm transition-colors sm:flex-row sm:items-stretch ${
                       nudge
@@ -292,7 +284,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* How it works: pinned on desktop, progressive step highlights. */}
         <section id="how" ref={howRef} className="relative px-4 md:h-[230vh]">
           <div className="py-6 md:sticky md:top-0 md:flex md:h-screen md:flex-col md:justify-center md:py-0">
             <div className="mx-auto w-full max-w-5xl">
@@ -330,7 +321,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Trust band: hue shifts paper -> ink -> paper as it crosses mid-viewport. */}
         <section
             id="trust"
             ref={trustRef}
@@ -374,7 +364,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Closing action. */}
         <section className="mx-auto mt-16 max-w-3xl px-4 pb-24 text-center sm:px-6" data-reveal>
           <div className="rounded-card border border-line bg-paper p-8 shadow-warm sm:p-10">
             <Logo size={40} className="mx-auto" />

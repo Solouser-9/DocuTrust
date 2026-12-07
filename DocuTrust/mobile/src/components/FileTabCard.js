@@ -26,7 +26,6 @@ export default function FileTabCard({ doc, onPress, meta, right, style }) {
             </Text>
           </View>
 
-          {/* Added wrapper to contain the badge and prevent it from overflowing */}
           <View style={styles.rightWrapper}>
             {right !== undefined ? right : <StampBadge status={doc.status} small />}
           </View>
@@ -41,7 +40,6 @@ const makeStyles = (palette) => StyleSheet.create({
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: palette.line,
-    overflow: 'hidden',
     marginBottom: spacing(2.5),
     ...shadow,
   },
