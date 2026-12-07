@@ -46,6 +46,8 @@ const makeStyles = (palette) => StyleSheet.create({
   touchable: {
     flexDirection: 'row',
     alignItems: 'center',
+    borderRadius: radius.card,
+    overflow: 'hidden', // <-- THE FIX: Clips the color strip safely inside the rounded borders
   },
   strip: { width: 4, alignSelf: 'stretch' },
   body: { flex: 1, padding: spacing(3), paddingRight: spacing(2) },
