@@ -2,6 +2,12 @@
 
 The DocuTrust vault app: documents, folders, shares, verification, notifications, orgs and admin, built with Expo SDK 58 (`expo ~58.0.25`), React Native 0.88.1, React 19.3.0, plain JavaScript, MVP pattern (View → Presenter → Model) with 9 frontend microservices under `src/microservices/`.
 
+## Features
+
+- **System-following dark mode** — `ThemeProvider` swaps between the light and dark palettes before each render pass, following the OS setting (`userInterfaceStyle: "automatic"` in `app.json`).
+- **Haptics** — `expo-haptics` feedback on all core interactions.
+- **Shared element hero transitions** — `sharedTransitionTags` on Documents, Folders and Shares, so cards morph into their detail screens.
+
 ## Scripts (package.json)
 
 | Script | Command | What it does |
@@ -37,7 +43,7 @@ The `preview` and `production` profiles bake `EXPO_PUBLIC_API_URL=https://docutr
 
 ## App identity (app.json)
 
-Slug `docutrust`, scheme `docutrust`, version 1.1.0, portrait, light UI style, background `#F7F3EA`; iOS bundle identifier and Android package are both `app.docutrust.mobile`; splash screen shows the seal mark (`splash-icon.png`, image width 200) on parchment.
+Slug `docutrust`, scheme `docutrust`, version 1.1.0, portrait, automatic UI style (dark mode follows the system via `ThemeProvider`), background `#F8FAFC`; iOS bundle identifier and Android package are both `app.docutrust.mobile`; splash screen shows the seal mark (`splash-icon.png`, image width 200) on parchment.
 
 ## Theme tokens
 
@@ -45,18 +51,18 @@ Slug `docutrust`, scheme `docutrust`, version 1.1.0, portrait, light UI style, b
 
 | Token | Value | Used for |
 |---|---|---|
-| `ink` | `#0E1B2C` | Primary text, solid buttons, the engraved check |
-| `parchment` | `#F7F3EA` | App background, icon canvas |
+| `ink` | `#0F172A` | Primary text, solid buttons, the engraved check |
+| `parchment` | `#F8FAFC` | App background, icon canvas |
 | `paper` | `#FFFFFF` | Cards |
-| `amber` | `#D9A441` | Accent fills, active states, the seal body |
-| `amberText` | `#8A5E00` | Accessible accent text on light surfaces |
-| `coral` / `coralText` | `#E2603F` / `#B03A21` | Destructive/expired fills + accessible text |
-| `sage` / `sageText` | `#7A9E7E` / `#456D4A` | Success/approved fills + accessible text |
-| `slate` | `#58677C` | Muted text |
-| `line` | `#E5DCC9` | Borders |
-| `cream` | `#EFE7D6` | Subtle fills, chips |
+| `amber` | `#2563EB` | Accent fills, active states, the seal body |
+| `amberText` | `#1D4ED8` | Accessible accent text on light surfaces |
+| `coral` / `coralText` | `#EF4444` / `#B91C1C` | Destructive/expired fills + accessible text |
+| `sage` / `sageText` | `#10B981` / `#047857` | Success/approved fills + accessible text |
+| `slate` | `#475569` | Muted text |
+| `line` | `#E2E8F0` | Borders |
+| `cream` | `#F1F5F9` | Subtle fills, chips |
 
-Companions: `radius.js`, `spacing.js`, `shadows.js`, `typography.js`, plus per-document-type colors (`palette.documentType`).
+Companions: `radius.js`, `spacing.js`, `shadows.js`, `typography.js`, plus per-document-type colors (`palette.documentType`). The same file exports a full dark scheme with the same key contract (deep-navy canvas `#0B1220`, paper cards `#111A2E`, blue-500 accent `#3B82F6`) — `ThemeProvider` keeps it in sync so system-following dark mode works everywhere.
 
 ## Brand assets
 

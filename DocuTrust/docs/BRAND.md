@@ -13,8 +13,8 @@ A notary seal — circle on top, pointed bottom (a tangent triangle with its ape
 | Apex | (50, 92) |
 | Check polyline | (34, 46) → (46, 58) → (68, 34) |
 | Check stroke width | 7 design units, round caps/joins |
-| Seal body color | `palette.amber` `#D9A441` |
-| Check color | `palette.ink` `#0E1B2C` |
+| Seal body color | `palette.amber` `#2563EB` |
+| Check color | `palette.ink` `#0F172A` |
 
 The three renderers:
 
@@ -28,23 +28,29 @@ If the mark ever changes, change all three (the generator header documents this 
 
 Single source of truth: `mobile/src/core/theme/palette.js`. The web site mirrors it as Tailwind v4 `@theme` variables in `web/app/globals.css` (with dark-mode overrides in the `.dark` class); the generator uses the same hex values as constants.
 
+The active scheme is the **Vault.io-modern** palette — near-white canvas, white cards, one royal-blue accent (the token names from the earlier warm theme are unchanged, only their values moved): `ink` slate-900, `parchment` slate-50, `amber` blue-600, red = destructive, green = success. All text pairs are verified ≥ 4.5:1 (WCAG AA).
+
 | Token | Hex | Role |
 |---|---|---|
-| `ink` | `#0E1B2C` | primary text, solid buttons, engraved check |
-| `parchment` | `#F7F3EA` | app background, icon canvas |
+| `ink` | `#0F172A` | primary text, solid buttons, engraved check |
+| `parchment` | `#F8FAFC` | app background, icon canvas |
 | `paper` | `#FFFFFF` | cards |
-| `amber` (`seal`) | `#D9A441` | accent fills, active states, seal body |
-| `amberText` (`seal-text`) | `#8A5E00` | accessible accent text on light surfaces |
-| `coral` | `#E2603F` | destructive/expired fills |
-| `coralText` | `#B03A21` | accessible destructive text |
-| `sage` | `#7A9E7E` | success/approved fills |
-| `sageText` | `#456D4A` | accessible success text |
-| `slate` (`muted`) | `#58677C` | muted text |
-| `line` | `#E5DCC9` | borders |
-| `cream` | `#EFE7D6` | subtle fills, chips |
-| `info` (web only) | `#5B7C99` | informational accents (from `documentType.financialStatement`) |
+| `amber` (`seal`) | `#2563EB` | THE accent: fills, active states, links, seal body |
+| `amberText` (`seal-text`) | `#1D4ED8` | accessible accent text on light surfaces |
+| `coral` | `#EF4444` | destructive/expired fills |
+| `coralText` | `#B91C1C` | accessible destructive text |
+| `sage` | `#10B981` | success/approved fills |
+| `sageText` | `#047857` | accessible success text |
+| `slate` (`muted`) | `#475569` | muted text |
+| `line` | `#E2E8F0` | borders |
+| `cream` | `#F1F5F9` | subtle fills, chips |
+| `scrim` | `rgba(15, 23, 42, 0.45)` | modal/sheet backdrops |
+| `shadow` | `#0F172A` | shadow color used by `shadows.js` |
+| `info` (web only) | `#0EA5E9` | informational accents (from `documentType.financialStatement`) |
 
-`palette.documentType` additionally assigns a token color per document type (passport, nationalId, driversLicense, birthCertificate, marriageCertificate, medicalRecord, financialStatement, insurancePolicy, propertyDeed, academicTranscript, contract, other). Dark mode on the web remaps the same tokens (e.g. `parchment` → `#0f1723`, `paper` → `#16202e`, `seal` stays `#d9a441`); the mobile app pins a light UI style (`userInterfaceStyle: "light"` in `app.json`).
+`palette.documentType` additionally assigns a token color per document type (passport, nationalId, driversLicense, birthCertificate, marriageCertificate, medicalRecord, financialStatement, insurancePolicy, propertyDeed, academicTranscript, contract, other).
+
+Dark mode: `palette.js` exports a full dark scheme alongside the light one (deep-navy canvas `#0B1220`, paper cards `#111A2E`, blue-500 accent `#3B82F6`, 400-level document-type tints), and the mobile app uses `ThemeProvider` for system-following dark mode — `app.json` sets `userInterfaceStyle: "automatic"`, so the shell follows the OS light/dark setting. The web site remaps the same tokens in its `.dark` class (e.g. `parchment` → `#0b1220`, `paper` → `#111a2e`, `seal` → `#3b82f6`).
 
 ## Asset generator
 
@@ -56,17 +62,17 @@ No arguments, no dependencies (Node core only). It regenerates **every** brand P
 
 | Output | Size | Background | Mark ratio |
 |---|---|---|---|
-| `mobile/assets/icon.png` | 1024×1024 | parchment `#F7F3EA` | 0.72 (app icon) |
+| `mobile/assets/icon.png` | 1024×1024 | parchment `#F8FAFC` | 0.72 (app icon) |
 | `mobile/assets/adaptive-icon.png` | 1024×1024 | transparent | 0.66 (inside the safe zone) |
 | `mobile/assets/splash-icon.png` | 512×512 | transparent | 0.56 (mark only) |
 | `web/app/icon.png` | 512×512 | transparent | 0.66 (favicon) |
-| `web/app/apple-icon.png` | 180×180 | parchment `#F7F3EA` | 0.66 (Apple touch icon) |
+| `web/app/apple-icon.png` | 180×180 | parchment `#F8FAFC` | 0.66 (Apple touch icon) |
 
-These five PNGs are committed; the generator exists so they can be reproduced byte-for-byte from the canonical mark and palette rather than edited by hand. `app.json` references the mobile trio (icon, adaptive-icon foreground, splash image on parchment with image width 200); Next.js picks up `web/app/icon.png` / `web/app/apple-icon.png` by convention.
+These five PNGs are committed; the generator exists so they can be reproduced byte-for-byte from the canonical mark and palette rather than edited by hand. `app.json` references the generated trio (icon, adaptive-icon foreground, splash image on parchment with image width 200) plus a separate `icon-192.png` as the Android icon; Next.js picks up `web/app/icon.png` / `web/app/apple-icon.png` by convention.
 
 ## Usage rules
 
-- The mark renders in the two brand colors only: amber body, ink check — on parchment, on paper/white, or on transparent.
+- The mark renders in the two brand colors only: blue accent body (`palette.amber` `#2563EB`), ink check (`palette.ink` `#0F172A`) — on parchment, on paper/white, or on transparent.
 - Keep the geometry in the shared 0..100 space; scale with a single `size` prop (`Logo.js` / `Logo.jsx`), never by stretching.
 - Accessibility: `Logo.js` exposes `accessibilityLabel="DocuTrust seal"`, `Logo.jsx` uses `role="img"` with a title; both default to 40 px.
 - The seal is also the hero of the web verify page (`web/app/page.jsx`) and appears in the site header/footer (`SiteHeader.jsx`, `SiteFooter.jsx`) and on the verification result page's sealed metadata.

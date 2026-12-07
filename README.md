@@ -66,6 +66,7 @@ Both DB-touching services verify JWTs offline with the same `JWT_SECRET`, so a t
 - **Admin** — stats dashboard, review queue for sensitive documents (schema-enforced), user directory with suspend, platform audit log
 - **Notifications** — inbox with unread count, read/read-all, per-user notification settings, 60-second expiry scheduler (document expiring/expired transitions, once-per-day reminders)
 - **Avatars** — 2 MB JPEG/PNG/WebP uploads stored raw in the same BlobStore, served publicly with caching
+- **Mobile app UX** — system-following dark mode, haptic feedback on interactions, shared element hero transitions for Documents, Folders, and Shares
 - **Web verify site** — token lookup with status badge, sealed metadata, copyable SHA-256, upload-to-compare flow, dark mode
 - **Platform** — one shared `.env`, cross-service JWT validation, per-scope rate limiting (auth 20/min, public-share 30/min, public-verify 20/min, default 10/min), `{ok,data}` / `{ok,error}` envelopes on every response
 
@@ -186,7 +187,7 @@ Mobile (`DocuTrust/mobile/.env`): `EXPO_PUBLIC_API_URL` — base URL of the gate
 | [`DocuTrust/docs/DEPLOYMENT.md`](DocuTrust/docs/DEPLOYMENT.md) | Render / Vercel / Neon / B2 topology and the env vars each surface needs |
 | [`DocuTrust/docs/DATABASE.md`](DocuTrust/docs/DATABASE.md) | Migration layout, table groups, schema-enforced invariants |
 | [`DocuTrust/docs/BRAND.md`](DocuTrust/docs/BRAND.md) | Canonical seal mark, palette tokens, asset generator usage |
-| [`CHANGELOG.md`](CHANGELOG.md) | Shipped arcs, newest last |
+| [`CHANGELOG.md`](CHANGELOG.md) | Shipped arcs |
 
 ## Tag history
 

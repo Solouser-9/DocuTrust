@@ -1,6 +1,13 @@
 # Changelog
 
-Notable shipped arcs, oldest first. Details live in [`DocuTrust/docs/`](DocuTrust/docs/).
+Notable shipped arcs. Details live in [`DocuTrust/docs/`](DocuTrust/docs/).
+
+## Pass F UI unification, Phase 5 actualization & Avatar UX — December 2026
+
+- **Pass F — Vault.io-modern palette:** the warm parchment/ink/gold theme is fully retired. `mobile/src/core/theme/palette.js` now ships the Vault.io-modern scheme — `ink` `#0F172A` (slate-900), `parchment` `#F8FAFC` (slate-50), `amber` `#2563EB` (blue-600, the one royal-blue accent) with red = destructive / green = success companions. Token key names are unchanged, so every screen kept working; the same values live in the web `@theme` tokens (`web/app/globals.css`) and the brand-asset generator constants, and `app.json` backgrounds + splash now sit on `#F8FAFC`.
+- **Mobile dark mode:** `ThemeProvider` drives system-following dark mode (`userInterfaceStyle: "automatic"` in `app.json`) using the full dark scheme exported alongside the light one (deep-navy canvas, paper cards, blue-500 accent); every text pair is WCAG AA on canvas, cards and chips.
+- **Phase 5:** `expo-haptics` feedback on all core interactions; shared element hero transitions via `sharedTransitionTags` for Documents, Folders and Shares.
+- **Avatar UX upgrade:** the `Avatar` component handles absolute URLs, cache busting and error fallbacks; `ProfileScreen` uploads avatars through a native Action Sheet (Camera / Library).
 
 ## Microservices split — November 2026
 
@@ -9,9 +16,9 @@ Notable shipped arcs, oldest first. Details live in [`DocuTrust/docs/`](DocuTrus
 - Moved the 19 `/api/auth/*` routes into auth-service (port 8081, never runs migrations); core-service keeps 59 routes on port 9000 and owns migrations + the 60-second `ExpiryScheduler`.
 - Cross-service JWT validation via one shared `JWT_SECRET`; one shared PostgreSQL database with per-service HikariCP pools (`DB_POOL_MAX ≤ 5`).
 
-## UI redesign — parchment, ink & seal
+## UI redesign — seal mark & themed shell (superseded by the Vault.io-modern palette)
 
-- Replaced the default Expo look with the parchment/ink/seal theme: `palette.js` tokens (`#F7F3EA` parchment, `#0E1B2C` ink, `#D9A441` amber seal, coral/sage/line/cream companions) across all mobile components, screens, `app.json` backgrounds and the splash.
+- Replaced the default Expo look with a themed shell driven by `palette.js` tokens across all mobile components, screens, `app.json` backgrounds and the splash. The token names minted here (`ink`, `parchment`, `amber`, plus coral/sage/line/cream companions) are still the contract today — only their values moved when the Vault.io-modern palette landed (see the newest entry above).
 - Designed the canonical DocuTrust mark — a notary seal with an engraved check — and shipped it as the mobile `Logo` component and app icon set.
 - Rebuilt the public verification web experience on the same tokens, including class-based dark mode (toggle persisted to `localStorage` under `docutrust-theme`, follows `prefers-color-scheme` by default, pre-paint swap so dark mode never flashes).
 
