@@ -11,8 +11,23 @@ import Logo from "@/components/Logo";
 function extractToken(raw) {
   const trimmed = raw.trim();
   if (!trimmed) return "";
-  const match = trimmed.match(/verify\/([^\/?#]+)/);
-  return match ? match[1] : trimmed;
+
+  // Only apply URL parsing if the input actually looks like a URL. This prevents
+  // over-matching when "verify/" appears in a query parameter, and lets us safely
+  // decode the token so submit() can re-encode it exactly once.
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed);
+      const match = url.pathname.match(/\/verify\/([^/]+)/);
+      if (match) return decodeURIComponent(match[1]);
+    } catch {
+      // Malformed URL - fall through to legacy regex
+    }
+    const legacyMatch = trimmed.match(/verify\/([^\/?#]+)/);
+    return legacyMatch ? decodeURIComponent(legacyMatch[1]) : trimmed;
+  }
+
+  return trimmed;
 }
 
 const STEPS = [

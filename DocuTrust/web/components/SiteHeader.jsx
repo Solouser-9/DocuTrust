@@ -77,9 +77,6 @@ function CloseIcon() {
     );
 }
 
-// Fixed header: seal mark + wordmark, section nav with current-section state,
-// theme toggle persisted to localStorage, primary action. It settles onto a
-// translucent paper bar once the page scrolls.
 export default function SiteHeader() {
     const [scrolled, setScrolled] = useState(false);
     const [active, setActive] = useState("");
@@ -105,7 +102,8 @@ export default function SiteHeader() {
                     if (entry.isIntersecting) setActive(entry.target.id);
                 });
             },
-            { rootMargin: "-45% 0px -50% 0px" }
+            // Widened band so short sections (e.g. Trust) still register cleanly.
+            { rootMargin: "-20% 0px -60% 0px" }
         );
         sections.forEach((section) => observer.observe(section));
         return () => observer.disconnect();
