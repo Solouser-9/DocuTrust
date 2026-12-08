@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import Logo from "@/components/Logo";
+import CopyHash from "@/components/CopyHash";
+
+function SkeletonResult() {
+    return (
+        <div className="mt-8 rounded-card border border-line bg-paper p-6 shadow-warm sm:p-8" aria-hidden="true">
+            <div className="skeleton h-8 w-2/3 rounded-md mb-4" />
+            <div className="skeleton h-4 w-1/3 rounded-md mb-8" />
+            <div className="space-y-3">
+                <div className="skeleton h-16 w-full rounded-input" />
+                <div className="skeleton h-16 w-full rounded-input" />
+            </div>
+            <div className="mt-8 skeleton h-12 w-full rounded-chip" />
+        </div>
+    );
+}
+
+export default function SharePage() {
+    const params = useParams();
+    const token = params?.token;
+    const [state, setState] = useState({ phase: "loading" });
+
+    useEffect(() => {
+        document.title = "DocuTrust — Shared Document";
+    }, []);
+
+    useEffect(() => {
+        if (!token) {
+            setState({ phase: "error", message: "This link is missing its share token." });
+            return;
+        }
+
+        let alive = true;
+        setState({ phase: "loading" });
+
+        fetch(`/api/shares/${encodeURIComponent(token)}`)
+            .then(async (res) => {
+                const json = await res.json().catch(() => null);
+                if (!alive) return;
+
+                if (res.ok && json && json.ok && json.data) {
+                    setState({ phase: "ready", data: json.data });
+                } else {
+                    setState({
+                        phase: "error",
+                        message: json?.error?.message ?? "This share link is invalid, expired, or revoked.",
+                    });
+                }
+            })
+            .catch(() => {
+                if (alive) setState({ phase: "error", message: "The share service is unavailable." });
+            });
+
+        return () => { alive = false; };
+    }, [token]);
+
+    return (
+        <div className="mx-auto w-full max-w-2xl px-4 pb-20 pt-24 sm:px-6">
+            <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-seal-text transition-colors hover:text-ink">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                    <path d="m12 19-7-7 7-7M19 12H5" />
+                </svg>
+                Back to DocuTrust
+            </Link>
+
+            {state.phase === "loading" && (
+                <>
+                    <div className="mt-8 flex flex-col items-center gap-4 text-center">
+                        <Logo size={44} />
+                        <div className="skeleton h-6 w-44 rounded-md" aria-hidden="true" />
+                    </div>
+                    <SkeletonResult />
+                </>
+            )}
+
+            {state.phase === "error" && (
+                <div className="mt-8 rounded-card border border-line bg-paper p-8 text-center shadow-warm sm:p-10">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-coral/10 text-coral-text">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-8 w-8" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" strokeLinecap="round" />
+                        </svg>
+                    </div>
+                    <h1 className="mt-4 font-display text-xl font-bold tracking-tight">Share unavailable</h1>
+                    <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">{state.message}</p>
+                    <Link href="/" className="mt-6 inline-flex items-center justify-center rounded-chip bg-seal px-5 py-2.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-95">
+                        Return Home
+                    </Link>
+                </div>
+            )}
+
+            {state.phase === "ready" && state.data && (
+                <>
+                    <div className="mt-8 flex flex-col items-center gap-4 text-center">
+                        <Logo size={44} />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-sage/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-sage-text">
+              Shared securely
+            </span>
+                    </div>
+
+                    <div className="mt-6 rounded-card border border-line bg-paper p-6 shadow-warm sm:p-8">
+                        <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+                            <div className="min-w-0">
+                                <h1 className="break-words font-display text-2xl font-bold tracking-tight">
+                                    {state.data.documentTitle || "Shared Document"}
+                                </h1>
+                                <p className="mt-1 text-sm text-muted">
+                                    Shared by {state.data.ownerName || "the issuer"}
+                                </p>
+                            </div>
+                        </div>
+
+                        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="rounded-input bg-cream/60 p-4">
+                                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">File Size</dt>
+                                <dd className="mt-1 text-sm">{state.data.fileSize ? `${(state.data.fileSize / 1024 / 1024).toFixed(2)} MB` : "—"}</dd>
+                            </div>
+                            <div className="rounded-input bg-cream/60 p-4">
+                                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Access Level</dt>
+                                <dd className="mt-1 text-sm font-semibold capitalize">{state.data.permission === "download" ? "View + Download" : "View Only"}</dd>
+                            </div>
+                        </dl>
+
+                        {state.data.sha256 && (
+                            <div className="mt-4">
+                                <CopyHash value={state.data.sha256} />
+                            </div>
+                        )}
+
+                        <div className="mt-8 border-t border-line pt-6">
+                            {state.data.permission === "download" ? (
+                                <a
+                                    href={`/api/shares/${token}/download`}
+                                    download
+                                    className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98]"
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                                    </svg>
+                                    Download Document
+                                </a>
+                            ) : (
+                                <div className="rounded-input bg-cream/50 p-4 text-center text-sm text-muted">
+                                    This share is view-only. The document cannot be downloaded.
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
