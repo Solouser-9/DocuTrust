@@ -5,29 +5,29 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Logo from "@/components/Logo";
 
-// Accept a full verify link (.../verify/<token> or .../api/public/verify/<token>)
-// or a bare token. Anything else is passed through untouched - the verify page
-// renders its "not available" state for unknown values.
+// Accept a full verify/share link or a bare token.
+// Returns an object: { type: 'verify' | 'share', token: string }
 function extractToken(raw) {
   const trimmed = raw.trim();
-  if (!trimmed) return "";
+  if (!trimmed) return { type: 'verify', token: "" };
 
-  // Only apply URL parsing if the input actually looks like a URL. This prevents
-  // over-matching when "verify/" appears in a query parameter, and lets us safely
-  // decode the token so submit() can re-encode it exactly once.
   if (/^https?:\/\//i.test(trimmed)) {
     try {
       const url = new URL(trimmed);
-      const match = url.pathname.match(/\/verify\/([^/]+)/);
-      if (match) return decodeURIComponent(match[1]);
+      // Check for share link
+      const shareMatch = url.pathname.match(/\/share\/([^/]+)/);
+      if (shareMatch) return { type: 'share', token: decodeURIComponent(shareMatch[1]) };
+
+      // Check for verify link
+      const verifyMatch = url.pathname.match(/\/verify\/([^/]+)/);
+      if (verifyMatch) return { type: 'verify', token: decodeURIComponent(verifyMatch[1]) };
     } catch {
-      // Malformed URL - fall through to legacy regex
+      // Malformed URL
     }
-    const legacyMatch = trimmed.match(/verify\/([^\/?#]+)/);
-    return legacyMatch ? decodeURIComponent(legacyMatch[1]) : trimmed;
   }
 
-  return trimmed;
+  // Default: treat as a bare token (assume verify)
+  return { type: 'verify', token: trimmed };
 }
 
 const STEPS = [
@@ -120,7 +120,7 @@ export default function LandingPage() {
   const inputRef = useRef(null);
   const howRef = useRef(null);
   const trustRef = useRef(null);
-  const token = useMemo(() => extractToken(value), [value]);
+  const parsed = useMemo(() => extractToken(value), [value]);
 
   useEffect(() => {
     const elements = document.querySelectorAll("[data-reveal]");
@@ -200,13 +200,14 @@ export default function LandingPage() {
 
   const submit = (event) => {
     event.preventDefault();
-    if (!token) {
+    if (!parsed.token) {
       setNudge(true);
       inputRef.current?.focus();
       return;
     }
     setNudge(false);
-    router.push(`/verify/${encodeURIComponent(token)}`);
+    // Route to either /verify/ or /share/ based on the URL type
+    router.push(`/${parsed.type}/${encodeURIComponent(parsed.token)}`);
   };
 
   const focusToken = () => {
@@ -240,7 +241,7 @@ export default function LandingPage() {
 
             <form onSubmit={submit} noValidate className="rise mt-9 w-full" style={{ animationDelay: "250ms" }}>
               <label htmlFor="token" className="sr-only">
-                Verification link or token
+                Verification link, share link, or token
               </label>
               <div
                   className={`flex flex-col overflow-hidden rounded-sheet border-2 bg-paper shadow-warm transition-colors sm:flex-row sm:items-stretch ${
@@ -258,7 +259,7 @@ export default function LandingPage() {
                          setValue(event.target.value);
                          if (nudge) setNudge(false);
                        }}
-                       placeholder="Paste a verification link or token"
+                       placeholder="Paste a link or token (verify or share)"
                        autoComplete="off"
                        spellCheck={false}
                        aria-invalid={nudge}
@@ -269,7 +270,7 @@ export default function LandingPage() {
                         type="submit"
                         className="shrink-0 border-0 bg-seal px-6 py-4 text-sm font-bold text-ink transition hover:brightness-105 active:scale-[0.98]"
                 >
-                  Verify document
+                  Open link
                 </button>
               </div>
               <p
@@ -278,8 +279,8 @@ export default function LandingPage() {
                   className={`mt-2 text-xs ${nudge ? "font-semibold text-coral-text" : "text-muted"}`}
               >
                 {nudge
-                    ? "Paste a verification link or token first."
-                    : "Links like …/verify/<token> work too — the token is extracted automatically."}
+                    ? "Paste a verification link, share link, or token first."
+                    : "We automatically detect if it's a verification or a shared document."}
               </p>
             </form>
 
@@ -392,7 +393,7 @@ export default function LandingPage() {
                     onClick={focusToken}
                     className="mt-6 inline-flex items-center justify-center rounded-chip bg-seal px-6 py-3 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-95"
             >
-              Verify a document
+              Open a document
             </button>
           </div>
         </section>

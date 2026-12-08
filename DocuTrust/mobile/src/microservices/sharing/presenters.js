@@ -6,6 +6,7 @@ import { shareFromApi, shareStatus } from './model';
 import { documentsApi } from '../documents/api';
 import { docFromApi } from '../documents/model';
 import { orgApi } from '../org/api';
+import { publicShareUrl } from '../../core/config/env'; // <-- ADDED IMPORT
 
 const HOURS_CHOICES = [1, 6, 24, 72, 168];
 
@@ -157,13 +158,13 @@ export class ShareDetailPresenter extends BasePresenter {
   }
 
   async copyLink(share) {
-    // H-3: the server emits the link share's secret as linkToken (Share.toMap)
     if (!share || !share.linkToken) return;
+    const fullLink = publicShareUrl(share.linkToken); // <-- USES THE FULL URL
     try {
-      await Clipboard.setStringAsync(`${share.linkToken}`);
-      ToastStore.success('Share token copied. Prefix with your vault URL when sending.');
+      await Clipboard.setStringAsync(fullLink);
+      ToastStore.success('Share link copied.');
     } catch (e) {
-      ToastStore.error('Could not copy the share token.');
+      ToastStore.error('Could not copy the share link.');
     }
   }
 

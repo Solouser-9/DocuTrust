@@ -63,7 +63,11 @@ export class VerificationCreatePresenter extends BasePresenter {
         purpose: this.form.purpose.trim(),
         expiresInDays: Number(this.form.expiresInDays) || 30,
       });
-      ToastStore.success('Verification request created.');
+
+      // --- THE FIX: Auto-approve the newly created request ---
+      await verificationApi.approve(res.data.id);
+
+      ToastStore.success('Verification request created and approved.');
       if (this.nav && this.nav.replace) this.nav.replace('VerificationDetail', { id: res.data.id });
     } catch (e) {
       const message = this.handleError(e);
@@ -123,17 +127,17 @@ export class PublicVerifyPresenter extends BasePresenter {
     }
     this.setLoading();
     verificationApi
-      .publicVerify(clean)
-      .then((res) => {
-        this.setSuccess({ checked: true });
-        this.go('PublicVerifyResult', { token: clean, result: res.data });
-      })
-      .catch((e) => {
-        const message = this.handleError(e);
-        // Dead tokens still deserve a verdict card, not just an error line.
-        const status = e.code === 'GONE' ? 'expired' : 'invalid';
-        this.go('PublicVerifyResult', { token: clean, result: { status, proof: null, note: message } });
-      });
+        .publicVerify(clean)
+        .then((res) => {
+          this.setSuccess({ checked: true });
+          this.go('PublicVerifyResult', { token: clean, result: res.data });
+        })
+        .catch((e) => {
+          const message = this.handleError(e);
+          // Dead tokens still deserve a verdict card, not just an error line.
+          const status = e.code === 'GONE' ? 'expired' : 'invalid';
+          this.go('PublicVerifyResult', { token: clean, result: { status, proof: null, note: message } });
+        });
   }
 }
 

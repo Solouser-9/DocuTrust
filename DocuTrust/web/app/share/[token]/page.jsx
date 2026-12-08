@@ -87,9 +87,11 @@ export default function SharePage() {
                     </div>
                     <h1 className="mt-4 font-display text-xl font-bold tracking-tight">Share unavailable</h1>
                     <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">{state.message}</p>
-                    <Link href="/" className="mt-6 inline-flex items-center justify-center rounded-chip bg-seal px-5 py-2.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-95">
-                        Return Home
-                    </Link>
+                    <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                        <Link href="/" className="inline-flex items-center justify-center rounded-chip bg-seal px-5 py-2.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-95">
+                            Try another link
+                        </Link>
+                    </div>
                 </div>
             )}
 
