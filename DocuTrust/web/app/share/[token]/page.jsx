@@ -24,6 +24,7 @@ export default function SharePage() {
     const params = useParams();
     const token = params?.token;
     const [state, setState] = useState({ phase: "loading" });
+    const [passcode, setPasscode] = useState("");
 
     useEffect(() => {
         document.title = "DocuTrust — Shared Document";
@@ -38,7 +39,8 @@ export default function SharePage() {
         let alive = true;
         setState({ phase: "loading" });
 
-        fetch(`/api/shares/${encodeURIComponent(token)}`)
+        const url = `/api/shares/${encodeURIComponent(token)}${passcode ? `?passcode=${encodeURIComponent(passcode)}` : ""}`;
+        fetch(url)
             .then(async (res) => {
                 const json = await res.json().catch(() => null);
                 if (!alive) return;
@@ -48,7 +50,7 @@ export default function SharePage() {
                 } else {
                     setState({
                         phase: "error",
-                        message: json?.error?.message ?? "This share link is invalid, expired, or revoked.",
+                        message: json?.error?.message ?? "This share link is invalid, expired, revoked, or the passcode is wrong.",
                     });
                 }
             })
@@ -57,7 +59,7 @@ export default function SharePage() {
             });
 
         return () => { alive = false; };
-    }, [token]);
+    }, [token, passcode]);
 
     return (
         <div className="mx-auto w-full max-w-2xl px-4 pb-20 pt-24 sm:px-6">
@@ -108,7 +110,6 @@ export default function SharePage() {
                         <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
                             <div className="min-w-0">
                                 <h1 className="break-words font-display text-2xl font-bold tracking-tight">
-                                    {/* FIX: Look for documentTitle OR the backend's title field */}
                                     {state.data.documentTitle || state.data.title || "Shared Document"}
                                 </h1>
                                 <p className="mt-1 text-sm text-muted">
@@ -134,10 +135,27 @@ export default function SharePage() {
                             </div>
                         )}
 
+                        {/* Passcode input (only if the backend indicates it's required) */}
+                        {state.data.passcodeRequired && (
+                            <div className="mt-6">
+                                <label htmlFor="passcode" className="block text-sm font-semibold text-ink mb-1">
+                                    This share is protected. Enter the passcode.
+                                </label>
+                                <input
+                                    id="passcode"
+                                    type="password"
+                                    value={passcode}
+                                    onChange={(e) => setPasscode(e.target.value)}
+                                    className="w-full rounded-input border border-line bg-cream px-4 py-2 text-ink outline-none focus:border-seal"
+                                    placeholder="Passcode"
+                                />
+                            </div>
+                        )}
+
                         <div className="mt-8 border-t border-line pt-6">
                             {state.data.permission === "download" ? (
                                 <a
-                                    href={`/api/shares/${token}/download`}
+                                    href={`/api/shares/${token}/download${passcode ? `?passcode=${encodeURIComponent(passcode)}` : ""}`}
                                     download
                                     className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98]"
                                 >

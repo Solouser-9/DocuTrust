@@ -1,12 +1,18 @@
 import { NextResponse } from "next/server";
 
 export async function GET(request, { params }) {
-    // FIX: Await the params for Next.js 15/16
     const { token } = await params;
+    const { searchParams } = new URL(request.url);
+    const passcode = searchParams.get("passcode") || "";   // ← forward passcode
+
     const API_URL = process.env.API_URL || "https://docutrust-backend-jafu.onrender.com";
 
     try {
-        const res = await fetch(`${API_URL}/api/public/shares/${token}/download`);
+        const res = await fetch(`${API_URL}/api/public/shares/${token}/download`, {
+            headers: {
+                ...(passcode ? { "X-Share-Passcode": passcode } : {}),
+            },
+        });
 
         if (!res.ok) {
             return NextResponse.json({ error: "Download unavailable" }, { status: res.status });
