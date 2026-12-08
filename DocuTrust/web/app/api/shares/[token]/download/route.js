@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
 
 export async function GET(request, { params }) {
-    const { token } = await params;
     const { searchParams } = new URL(request.url);
-    const passcode = searchParams.get("passcode") || "";   // ← forward passcode
+    const ticket = searchParams.get("ticket"); // Grab the ticket from the frontend
 
     const API_URL = process.env.API_URL || "https://docutrust-backend-jafu.onrender.com";
 
+    if (!ticket) {
+        return NextResponse.json({ error: "Missing download ticket" }, { status: 400 });
+    }
+
     try {
-        const res = await fetch(`${API_URL}/api/public/shares/${token}/download`, {
-            headers: {
-                ...(passcode ? { "X-Share-Passcode": passcode } : {}),
-            },
-        });
+        // The backend expects the ticket to download the file
+        const res = await fetch(`${API_URL}/api/public/shares/download/${ticket}`);
 
         if (!res.ok) {
             return NextResponse.json({ error: "Download unavailable" }, { status: res.status });

@@ -25,6 +25,7 @@ export default function SharePage() {
     const token = params?.token;
     const [state, setState] = useState({ phase: "loading" });
     const [passcode, setPasscode] = useState("");
+    const [isOpening, setIsOpening] = useState(false);
 
     useEffect(() => {
         document.title = "DocuTrust — Shared Document";
@@ -39,8 +40,7 @@ export default function SharePage() {
         let alive = true;
         setState({ phase: "loading" });
 
-        const url = `/api/shares/${encodeURIComponent(token)}${passcode ? `?passcode=${encodeURIComponent(passcode)}` : ""}`;
-        fetch(url)
+        fetch(`/api/shares/${encodeURIComponent(token)}`)
             .then(async (res) => {
                 const json = await res.json().catch(() => null);
                 if (!alive) return;
@@ -50,7 +50,7 @@ export default function SharePage() {
                 } else {
                     setState({
                         phase: "error",
-                        message: json?.error?.message ?? "This share link is invalid, expired, revoked, or the passcode is wrong.",
+                        message: json?.error?.message ?? "This share link is invalid, expired, or revoked.",
                     });
                 }
             })
@@ -59,7 +59,45 @@ export default function SharePage() {
             });
 
         return () => { alive = false; };
-    }, [token, passcode]);
+    }, [token]);
+
+    const handleDownload = async () => {
+        if (state.data.passcodeRequired && !passcode) {
+            alert("Please enter the passcode to download.");
+            return;
+        }
+
+        setIsOpening(true);
+        try {
+            // 1. Open the link (validates passcode, increments view count, gets ticket)
+            const openRes = await fetch(`/api/shares/${token}/open`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ passcode })
+            });
+            const openJson = await openRes.json().catch(() => null);
+
+            if (!openRes.ok || !openJson?.ok) {
+                alert(openJson?.error?.message || "Failed to open link. Check your passcode.");
+                setIsOpening(false);
+                return;
+            }
+
+            const ticket = openJson.data?.downloadTicket;
+            if (!ticket) {
+                alert("This share is view-only or a ticket could not be generated.");
+                setIsOpening(false);
+                return;
+            }
+
+            // 2. Trigger the actual download using the ticket
+            window.location.href = `/api/shares/${token}/download?ticket=${ticket}`;
+        } catch (e) {
+            alert("Network error while opening the link.");
+        } finally {
+            setIsOpening(false);
+        }
+    };
 
     return (
         <div className="mx-auto w-full max-w-2xl px-4 pb-20 pt-24 sm:px-6">
@@ -135,10 +173,10 @@ export default function SharePage() {
                             </div>
                         )}
 
-                        {/* Passcode input (only if the backend indicates it's required) */}
+                        {/* Passcode Input Box */}
                         {state.data.passcodeRequired && (
-                            <div className="mt-6">
-                                <label htmlFor="passcode" className="block text-sm font-semibold text-ink mb-1">
+                            <div className="mt-6 border-t border-line pt-6">
+                                <label htmlFor="passcode" className="block text-sm font-semibold text-ink mb-2">
                                     This share is protected. Enter the passcode.
                                 </label>
                                 <input
@@ -146,24 +184,30 @@ export default function SharePage() {
                                     type="password"
                                     value={passcode}
                                     onChange={(e) => setPasscode(e.target.value)}
-                                    className="w-full rounded-input border border-line bg-cream px-4 py-2 text-ink outline-none focus:border-seal"
-                                    placeholder="Passcode"
+                                    className="w-full rounded-input border border-line bg-cream px-4 py-2.5 text-ink outline-none focus:border-seal"
+                                    placeholder="Enter 4-digit passcode"
                                 />
                             </div>
                         )}
 
                         <div className="mt-8 border-t border-line pt-6">
                             {state.data.permission === "download" ? (
-                                <a
-                                    href={`/api/shares/${token}/download${passcode ? `?passcode=${encodeURIComponent(passcode)}` : ""}`}
-                                    download
-                                    className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98]"
+                                <button
+                                    onClick={handleDownload}
+                                    disabled={isOpening}
+                                    className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
                                 >
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-                                    </svg>
-                                    Download Document
-                                </a>
+                                    {isOpening ? (
+                                        "Verifying..."
+                                    ) : (
+                                        <>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                                            </svg>
+                                            Download Document
+                                        </>
+                                    )}
+                                </button>
                             ) : (
                                 <div className="rounded-input bg-cream/50 p-4 text-center text-sm text-muted">
                                     This share is view-only. The document cannot be downloaded.
