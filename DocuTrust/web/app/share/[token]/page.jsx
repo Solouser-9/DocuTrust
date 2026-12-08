@@ -108,7 +108,8 @@ export default function SharePage() {
                         <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
                             <div className="min-w-0">
                                 <h1 className="break-words font-display text-2xl font-bold tracking-tight">
-                                    {state.data.documentTitle || "Shared Document"}
+                                    {/* FIX: Look for documentTitle OR the backend's title field */}
+                                    {state.data.documentTitle || state.data.title || "Shared Document"}
                                 </h1>
                                 <p className="mt-1 text-sm text-muted">
                                     Shared by {state.data.ownerName || "the issuer"}
@@ -118,8 +119,8 @@ export default function SharePage() {
 
                         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="rounded-input bg-cream/60 p-4">
-                                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">File Size</dt>
-                                <dd className="mt-1 text-sm">{state.data.fileSize ? `${(state.data.fileSize / 1024 / 1024).toFixed(2)} MB` : "—"}</dd>
+                                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Document Type</dt>
+                                <dd className="mt-1 text-sm capitalize">{state.data.docType || "—"}</dd>
                             </div>
                             <div className="rounded-input bg-cream/60 p-4">
                                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Access Level</dt>
