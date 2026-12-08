@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
 export async function GET(request, { params }) {
-    const token = params.token;
+    // FIX: Await the params for Next.js 15/16
+    const { token } = await params;
     const API_URL = process.env.API_URL || "https://docutrust-backend-jafu.onrender.com";
 
     try {
