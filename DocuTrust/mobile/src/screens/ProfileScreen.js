@@ -21,6 +21,9 @@ import { AuthStore } from '../core/store/AuthStore';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 
+// Global cache to survive navigation
+let globalAvatarUrlCache = null;
+
 export default function ProfileScreen({ navigation }) {
     const styles = useThemedStyles(makeStyles);
     const [state, presenter] = usePresenter(() => new ProfilePresenter(navigation));
@@ -28,16 +31,53 @@ export default function ProfileScreen({ navigation }) {
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const session = useSyncExternalStore(AuthStore.subscribe, AuthStore.getState, AuthStore.getState);
 
-    // FIX: Keep a local cache of the avatar URL so it doesn't disappear if presenter.load() overwrites AuthStore
-    const [cachedAvatarUrl, setCachedAvatarUrl] = useState(null);
-    useEffect(() => {
-        if (session.user?.avatarUrl) {
-            setCachedAvatarUrl(session.user.avatarUrl);
-        }
-    }, [session.user?.avatarUrl]);
+    const [cachedAvatarUrl, setCachedAvatarUrl] = useState(globalAvatarUrlCache);
 
-    const baseUser = session.user || (state.data && state.data.user) || {};
-    const user = { ...baseUser, avatarUrl: baseUser.avatarUrl || cachedAvatarUrl };
+    // FIX 1: Fetch the true user data from /api/auth/me on mount.
+    // This ensures the avatar URL is always present in AuthStore.
+    useEffect(() => {
+        const fetchMe = async () => {
+            const token = AuthStore.getState().accessToken;
+            if (!token) return;
+            try {
+                const res = await fetch(`${API_URL}/api/auth/me`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const json = await res.json().catch(() => null);
+                if (res.ok && json && json.data && json.data.user) {
+                    const u = json.data.user;
+                    if (u.avatarUrl) {
+                        globalAvatarUrlCache = u.avatarUrl;
+                        setCachedAvatarUrl(u.avatarUrl);
+                    }
+                    await AuthStore.setUser(u);
+                }
+            } catch (e) {}
+        };
+        fetchMe();
+    }, []);
+
+    // FIX 2: Safely merge presenter data without overwriting the avatar URL
+    useEffect(() => {
+        if (state.data && state.data.user && state.data.user.id) {
+            const currentUser = AuthStore.getState().user || {};
+            const updatedUser = { ...currentUser, ...state.data.user };
+
+            // Preserve the avatar URL if the new data is missing it
+            if (!updatedUser.avatarUrl) {
+                updatedUser.avatarUrl = currentUser.avatarUrl || cachedAvatarUrl || globalAvatarUrlCache;
+            }
+            if (updatedUser.avatarUrl) {
+                globalAvatarUrlCache = updatedUser.avatarUrl;
+                setCachedAvatarUrl(updatedUser.avatarUrl);
+            }
+
+            AuthStore.setUser(updatedUser);
+        }
+    }, [state.data]);
+
+    const baseUser = (state.data && state.data.user) || session.user || {};
+    const user = { ...baseUser, avatarUrl: baseUser.avatarUrl || cachedAvatarUrl || globalAvatarUrlCache };
 
     useFocusEffect(useCallback(() => {
         presenter.load();
@@ -109,12 +149,16 @@ export default function ProfileScreen({ navigation }) {
                 throw new Error(err.message || `Avatar upload failed (Status: ${uploadResult.status})`);
             }
 
-            // Refresh User Data
+            // Refresh User Data after upload
             const meRes = await fetch(`${API_URL}/api/auth/me`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
             });
             const me = await meRes.json().catch(() => null);
             if (meRes.ok && me && me.ok !== false && me.data && me.data.user) {
+                if (me.data.user.avatarUrl) {
+                    globalAvatarUrlCache = me.data.user.avatarUrl;
+                    setCachedAvatarUrl(me.data.user.avatarUrl);
+                }
                 await AuthStore.setUser(me.data.user);
             }
         } catch (e) {
