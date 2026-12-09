@@ -22,8 +22,6 @@ import com.docutrust.util.Text;
 import com.docutrust.util.Validator;
 import com.docutrust.vault.FileVault;
 
-// Sharing: owner-scoped user/link shares with passcode, max views, revocation; public open with atomic
-// view counting, single-use download tickets and owner notifications.
 public final class ShareService {
     private static final long TICKET_TTL_MS = 5 * 60 * 1000;
 
@@ -59,7 +57,6 @@ public final class ShareService {
         this.mail = mail;
     }
 
-    // ---- owner endpoints ----
     public List<Map<String, Object>> mine(Models.User me) {
         return db.with(c -> {
             List<Map<String, Object>> out = new ArrayList<>();
@@ -101,7 +98,6 @@ public final class ShareService {
             if (targetUserId.equals(UUID.fromString(me.id)))
                 throw AppException.validation("sharedWithUserId", "Cannot share with yourself");
         }
-        // Phase 5: an OTP-gated link must pin exactly one recipient - the only inbox the code goes to.
         if (requireOtp && targetUserId != null)
             throw AppException.validation("requireOtp", "requireOtp applies to link shares - user shares are already private to the recipient");
         final String otpRecipient = requireOtp ? Validator.email(Ctx.str(b, "recipientEmail")) : null;
@@ -118,7 +114,7 @@ public final class ShareService {
                     try (ResultSet rs = ps.executeQuery()) { if (!rs.next()) throw AppException.notFound("Target user not found"); }
                 }
             }
-            String linkToken = target == null ? Text.token() : null; // user share XOR link share
+            String linkToken = target == null ? Text.token() : null;
             Timestamp expiresAt = new Timestamp(System.currentTimeMillis() + (long) (expiresInHours * 3600_000.0));
             UUID shareId = UUID.randomUUID();
             try (PreparedStatement ps = c.prepareStatement(
@@ -199,7 +195,6 @@ public final class ShareService {
         });
     }
 
-    // ---- public link: metadata ----
     public Map<String, Object> publicGet(String token) {
         return db.with(c -> {
             Models.Share s = findLink(c, token);
@@ -209,12 +204,10 @@ public final class ShareService {
         });
     }
 
-    // ---- public link: open (counts a view atomically) ----
     public Map<String, Object> publicOpen(String token, String passcode, String ip) {
         return doOpen(token, passcode, ip, false);
     }
 
-    // ---- Phase 5: email an access code to the pinned recipient of an OTP-gated link ----
     public record ShareOtpResult(Map<String, Object> body, String devCode) {}
 
     public ShareOtpResult requestShareOtp(String token, String email, String ip) {
@@ -227,8 +220,6 @@ public final class ShareService {
         });
         if (!ref.otpRequired() || ref.recipient() == null)
             throw AppException.validation("requireOtp", "This share link does not use OTP gating");
-        // The code only ever travels to the owner-pinned address; a mismatching request is
-        // refused WITHOUT revealing the designated recipient.
         if (!ref.recipient().equalsIgnoreCase(validated))
             throw AppException.forbidden("This email is not authorized for this link");
         String code = db.tx(c -> {
@@ -242,7 +233,6 @@ public final class ShareService {
         return new ShareOtpResult(body, mail.devMode() ? code : null);
     }
 
-    // ---- Phase 5: verify OTP (+ passcode) and open the gated link ----
     public Map<String, Object> openWithOtp(String token, String email, String code, String passcode, String ip) {
         String validated = Validator.email(email);
         db.with(c -> {
@@ -258,7 +248,6 @@ public final class ShareService {
         return doOpen(token, passcode, ip, true);
     }
 
-    /** Shared open path; otpVerified=false enforces the Phase 5 401 gate for the plain route. */
     private Map<String, Object> doOpen(String token, String passcode, String ip, boolean otpVerified) {
         record Open(String permission, String title, String docType, String ownerName, int viewCount, String downloadTicket) {}
         Open open = db.tx(c -> {
@@ -282,7 +271,6 @@ public final class ShareService {
                 updated = ps.executeUpdate();
             }
             if (updated == 0) {
-                // lost a race (revoked / expired / max views between select and update) - re-select to classify
                 Models.Share again = fetchShare(c, UUID.fromString(s.id));
                 String status = documentStatus(c, again.documentId);
                 throwIfUnusable(again, status);
@@ -298,9 +286,6 @@ public final class ShareService {
                     "'" + s.documentTitle + "' was opened via a share link", "share", s.id);
             documents.history(c, UUID.fromString(s.documentId), null, "share_opened",
                     Json.obj("shareId", s.id, "ip", ip == null ? "unknown" : ip), ip);
-            // C-1/C-8: join this transaction (actor stays null - anonymous public opener). The old
-            // no-connection overload opened a SECOND pool connection inside this open tx, and its
-            // row could commit even if this tx rolled back (phantom audit).
             audit.insert(c, null, "share.opened", "share", s.id, ip, null, Json.obj("documentId", s.documentId));
             return new Open(s.permission, s.documentTitle, s.docType, s.ownerName, s.viewCount + 1, ticket);
         });
@@ -310,10 +295,59 @@ public final class ShareService {
         return out;
     }
 
-    // ---- public download via single-use ticket ----
+    // ADDED: Fetch file bytes for inline viewing
+    public DocumentService.FileOut getFileForViewing(String token, String passcode, String ip) {
+        record Blob(String docId, String storageKey, String sha256, String mime, String title, UUID shareId) {}
+
+        Blob blob = db.tx(c -> {
+            Models.Share s = findLink(c, token);
+            throwIfUnusable(s, documentStatus(c, s.documentId));
+
+            if (s.passcodeRequired) {
+                if (passcode == null || passcode.isBlank())
+                    throw new AppException(403, "SHARE_PASSCODE_REQUIRED", "This link requires a passcode");
+                if (!passwords.verify(passcode, passcodeHash(c, s.id)))
+                    throw new AppException(403, "SHARE_PASSCODE_INVALID", "Wrong passcode");
+            }
+
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE shares SET view_count = view_count + 1 WHERE id = ? AND revoked_at IS NULL AND expires_at > now() "
+                            + "AND (max_views IS NULL OR view_count < max_views)")) {
+                ps.setObject(1, UUID.fromString(s.id));
+                ps.executeUpdate();
+            }
+
+            audit.insert(c, null, "share.viewed", "share", s.id, ip, null, Json.obj("documentId", s.documentId));
+
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT d.id AS doc_id, v.storage_key, v.sha256, v.mime_type, d.title, s.id AS share_id "
+                            + "FROM shares s JOIN documents d ON d.id = s.document_id "
+                            + "JOIN document_versions v ON v.document_id = d.id AND v.version_number = d.current_version "
+                            + "WHERE s.id = ?")) {
+                ps.setObject(1, UUID.fromString(s.id));
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw AppException.notFound("Document not found");
+                    return new Blob(rs.getString("doc_id"), rs.getString("storage_key"), rs.getString("sha256"),
+                            rs.getString("mime_type"), rs.getString("title"), UUID.fromString(rs.getString("share_id")));
+                }
+            }
+        });
+
+        try {
+            FileVault.Decrypted dec = vault.decryptBytes(blob.storageKey());
+            if (!Text.constEq(dec.sha256(), blob.sha256())) throw new IllegalStateException("sha256 mismatch");
+            return new DocumentService.FileOut(dec.data(), blob.mime(), DocumentService.safeFilename(blob.title()) + DocumentService.extensionFor(blob.mime()));
+        } catch (FileVault.TamperedException e) {
+            audit.insert(null, "tamper_detected", "document", blob.docId(), ip, null, Json.obj("where", "share.view"));
+            throw AppException.conflict("File integrity check failed - possible tampering");
+        } catch (Exception e) {
+            throw AppException.internal("Vault read failed: " + e.getMessage());
+        }
+    }
+
     public DocumentService.FileOut downloadByTicket(String ticket, String ip) {
         if (ticket == null || ticket.isBlank()) throw AppException.notFound("Invalid download ticket");
-        Ticket t = tickets.remove(ticket); // single use
+        Ticket t = tickets.remove(ticket);
         if (t == null) throw AppException.notFound("Invalid or already used download ticket");
         if (t.expiresAt < System.currentTimeMillis()) throw new AppException(410, "GONE", "Download ticket expired");
         record Blob(String docId, String storageKey, String sha256, String mime, String title, UUID shareId) {}
@@ -347,13 +381,11 @@ public final class ShareService {
                 DocumentService.safeFilename(blob.title()) + DocumentService.extensionFor(blob.mime()));
     }
 
-    // ---- internals ----
     private static void throwIfUnusable(Models.Share s, String docStatus) {
         AppException e = classify(s, docStatus);
         if (e != null) throw e;
     }
 
-    /** Returns null when the share is usable, otherwise the AppException that explains why it is not. */
     private static AppException classify(Models.Share s, String docStatus) {
         if (s.revokedAt != null) return new AppException(409, "SHARE_REVOKED", "This share link was revoked by its owner");
         if (s.expiresAt == null || Timestamp.from(Instant.parse(s.expiresAt)).before(new Timestamp(System.currentTimeMillis())))

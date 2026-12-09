@@ -8,7 +8,6 @@ import com.docutrust.http.Handler;
 import com.docutrust.service.ShareService;
 import com.docutrust.service.VerifyService;
 
-// Public (no-auth) endpoints: share link metadata/open/download-by-ticket and the verify result page.
 public final class PublicController {
     private final ShareService shares;
     private final VerifyService verify;
@@ -39,6 +38,17 @@ public final class PublicController {
                 Ctx.str(ctx.json(), "code"), Ctx.str(ctx.json(), "passcode"), ctx.ip()));
     }
 
+    // ADDED: Inline viewer handler (GET request with passcode in query string)
+    public Handler viewInline() {
+        return ctx -> {
+            String passcode = ctx.param("passcode"); // Reads from query string
+            var file = shares.getFileForViewing(ctx.param("token"), passcode, ctx.ip());
+            // Content-Disposition: inline tells the browser to render it
+            ctx.bytes(200, file.contentType() == null ? "application/octet-stream" : file.contentType(),
+                    file.data(), Map.of("Content-Disposition", "inline; filename=\"" + file.filename() + "\""));
+        };
+    }
+
     public Handler download() {
         return ctx -> {
             var file = shares.downloadByTicket(ctx.param("ticket"), ctx.ip());
@@ -59,10 +69,6 @@ public final class PublicController {
         };
     }
 
-    // Pass C: public upload check - the verifier posts the document copy as the multipart
-    // "file" field; the service digests the raw bytes and compares them against the sha256
-    // pinned on the verification request. Unknown/inactive/expired tokens surface the same
-    // 404/410 error envelopes as the status endpoint above.
     public Handler verifyCheck() {
         return ctx -> {
             Ctx.Part file = ctx.multipart().get("file");

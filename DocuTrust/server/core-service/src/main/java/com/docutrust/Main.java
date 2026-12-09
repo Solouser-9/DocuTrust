@@ -47,8 +47,6 @@ import com.docutrust.vault.LocalBlobStore;
 import com.docutrust.vault.S3BlobStore;
 import com.sun.net.httpserver.HttpServer;
 
-// Composition root: loads config, migrates the DB, wires services + controllers, registers every
-// route from docs/API_CONTRACTS.md, seeds demo data, starts the expiry scheduler and the HTTP server.
 public final class Main {
     private Main() {}
 
@@ -95,7 +93,7 @@ public final class Main {
 
     public static App start(Config cfg) throws Exception {
         long t0 = System.currentTimeMillis();
-        com.docutrust.infra.Spotlight.init(cfg); // optional, SPOTLIGHT_ENABLED=true only
+        com.docutrust.infra.Spotlight.init(cfg);
         String initSql = null;
         if (cfg.dbSchema != null && !cfg.dbSchema.isBlank()) {
             String schema = cfg.dbSchema.replaceAll("[^A-Za-z0-9_]", "");
@@ -134,7 +132,7 @@ public final class Main {
         VerifyService verify = new VerifyService(db, vault, audit, documents);
         AdminService admin = new AdminService(db, tokens, audit, notifications);
         OrgService org = new OrgService(db, passwords, audit, notifications, otps, mail, tokens);
-        ProfileService profiles = new ProfileService(db, blobStore(cfg)); // Pass B: shares the same storage backend, raw bytes only
+        ProfileService profiles = new ProfileService(db, blobStore(cfg));
 
         Router router = new Router(cfg, db, mw);
         DocumentController docC = new DocumentController(documents);
@@ -152,8 +150,7 @@ public final class Main {
         router.publicRoute("GET", "/api/health", healthC.health());
         router.publicRoute("GET", "/api/meta", healthC.meta());
 
-        // ---- public: auth (login/register/forgot/reset rate limited) ----
-        // RC-1: accept-invite stays in core-service. Handler is OrgController.acceptInvite (admin-domain logic under auth prefix).
+        // ---- public: auth ----
         router.rateLimited("POST", "/api/auth/accept-invite", "auth", orgC.acceptInvite());
 
         // ---- documents ----
@@ -186,11 +183,15 @@ public final class Main {
         router.auth("DELETE", "/api/shares/:id", shareC.delete());
         router.auth("GET", "/api/shares/:id/stats", shareC.stats());
 
-        // ---- public share links (rate limited) ----
+        // ---- public share links ----
         router.rateLimited("GET", "/api/public/shares/:token", "public-share", publicC.shareInfo());
         router.rateLimited("POST", "/api/public/shares/:token/open", "public-share", publicC.shareOpen());
         router.rateLimited("POST", "/api/public/shares/:token/request-otp", "public-share", publicC.shareRequestOtp());
         router.rateLimited("POST", "/api/public/shares/:token/open-with-otp", "public-share", publicC.shareOpenWithOtp());
+
+        // ADDED: Inline viewer route
+        router.rateLimited("GET", "/api/public/shares/:token/view", "public-share", publicC.viewInline());
+
         router.rateLimited("GET", "/api/public/download/:ticket", "public-share", publicC.download());
 
         // ---- verification ----
@@ -200,14 +201,11 @@ public final class Main {
         router.auth("POST", "/api/verification-requests/:id/approve", verC.approve());
         router.auth("POST", "/api/verification-requests/:id/reject", verC.reject());
 
-        // ---- public verify (rate limited) ----
+        // ---- public verify ----
         router.rateLimited("GET", "/api/public/verify/:token", "public-verify", publicC.verifyToken());
-        // Pass C: public upload check - the verifier posts a copy of the document and the
-        // server compares its SHA-256 against the digest pinned on the verification request.
-        // Reuses the public-verify rate-limit scope; no auth required.
         router.rateLimited("POST", "/api/public/verify/:token/check", "public-verify", publicC.verifyCheck());
 
-        // ---- profile avatars (Pass B): upload auth-gated, reads public + rate limited in the public-verify scope ----
+        // ---- profile avatars ----
         router.auth("POST", "/api/profile/avatar", profileC.updateAvatar());
         router.rateLimited("GET", "/api/public/avatars/:userId", "public-verify", profileC.avatar());
 
@@ -254,22 +252,11 @@ public final class Main {
         return new App(server, db, router, scheduler);
     }
 
-    /**
-     * Storage strategy factory: STORAGE_MODE=local keeps the classic VAULT_DIR disk layout,
-     * STORAGE_MODE=s3 streams to any S3-compatible provider (Backblaze B2 first). FileVault
-     * only ever sees the BlobStore interface, so backends stay swappable without touching
-     * the encryption path.
-     */
     private static BlobStore blobStore(Config cfg) {
         if ("s3".equalsIgnoreCase(cfg.storageMode)) return new S3BlobStore(cfg);
         return new LocalBlobStore(Path.of(cfg.vaultDir));
     }
 
-    /**
-     * Decodes the vault key. Format is enforced by Config.validateVaultKeyFormat at config
-     * load - before database connections and migrations. Config's constructor is private, so
-     * every Config instance has already passed validation by the time it reaches Main.start.
-     */
     private static byte[] vaultKeyBytes(String key) {
         return Text.b64decode(key);
     }
