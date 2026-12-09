@@ -8,7 +8,13 @@ export async function GET(request, { params }) {
     const API_URL = process.env.API_URL || "https://docutrust-backend-jafu.onrender.com";
 
     try {
-        const res = await fetch(`${API_URL}/api/public/shares/${token}/view?passcode=${encodeURIComponent(passcode)}`);
+        // FIX: Send the passcode as a custom header instead of a query string
+        const res = await fetch(`${API_URL}/api/public/shares/${token}/view`, {
+            headers: {
+                "X-Share-Passcode": passcode,
+                "Accept": "application/json"
+            }
+        });
 
         if (!res.ok) {
             const errorData = await res.json().catch(() => null);
