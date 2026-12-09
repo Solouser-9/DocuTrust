@@ -26,6 +26,7 @@ export default function SharePage() {
     const [state, setState] = useState({ phase: "loading" });
     const [passcode, setPasscode] = useState("");
     const [isOpening, setIsOpening] = useState(false);
+    const [previewUrl, setPreviewUrl] = useState(null);
 
     useEffect(() => {
         document.title = "DocuTrust — Shared Document";
@@ -61,6 +62,15 @@ export default function SharePage() {
         return () => { alive = false; };
     }, [token]);
 
+    const handleView = () => {
+        if (state.data.passcodeRequired && !passcode) {
+            alert("Please enter the passcode to view.");
+            return;
+        }
+        // Opens the document in an inline iframe modal
+        setPreviewUrl(`/api/shares/${token}/view?passcode=${encodeURIComponent(passcode)}`);
+    };
+
     const handleDownload = async () => {
         if (state.data.passcodeRequired && !passcode) {
             alert("Please enter the passcode to download.");
@@ -69,7 +79,7 @@ export default function SharePage() {
 
         setIsOpening(true);
         try {
-            // 1. Open the link (validates passcode, increments view count, gets ticket)
+            // 1. Open the link to get the secure download ticket
             const openRes = await fetch(`/api/shares/${token}/open`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -85,7 +95,7 @@ export default function SharePage() {
 
             const ticket = openJson.data?.downloadTicket;
             if (!ticket) {
-                alert("This share is view-only or a ticket could not be generated.");
+                alert("A download ticket could not be generated.");
                 setIsOpening(false);
                 return;
             }
@@ -140,8 +150,8 @@ export default function SharePage() {
                     <div className="mt-8 flex flex-col items-center gap-4 text-center">
                         <Logo size={44} />
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-sage/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-sage-text">
-              Shared securely
-            </span>
+                            Shared securely
+                        </span>
                     </div>
 
                     <div className="mt-6 rounded-card border border-line bg-paper p-6 shadow-warm sm:p-8">
@@ -173,7 +183,6 @@ export default function SharePage() {
                             </div>
                         )}
 
-                        {/* Passcode Input Box */}
                         {state.data.passcodeRequired && (
                             <div className="mt-6 border-t border-line pt-6">
                                 <label htmlFor="passcode" className="block text-sm font-semibold text-ink mb-2">
@@ -185,17 +194,29 @@ export default function SharePage() {
                                     value={passcode}
                                     onChange={(e) => setPasscode(e.target.value)}
                                     className="w-full rounded-input border border-line bg-cream px-4 py-2.5 text-ink outline-none focus:border-seal"
-                                    placeholder="Enter 4-digit passcode"
+                                    placeholder="Enter passcode"
                                 />
                             </div>
                         )}
 
-                        <div className="mt-8 border-t border-line pt-6">
-                            {state.data.permission === "download" ? (
+                        <div className="mt-8 border-t border-line pt-6 flex flex-col gap-3">
+                            {/* View Button (Always visible) */}
+                            <button
+                                onClick={handleView}
+                                className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98]"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+                                </svg>
+                                View Document
+                            </button>
+
+                            {/* Download Button (Only visible if permission === 'download') */}
+                            {state.data.permission === "download" && (
                                 <button
                                     onClick={handleDownload}
                                     disabled={isOpening}
-                                    className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
+                                    className="flex w-full items-center justify-center gap-2 rounded-chip border-2 border-seal bg-transparent px-6 py-3.5 text-sm font-bold text-seal-text transition hover:bg-seal/10 active:scale-[0.98] disabled:opacity-50"
                                 >
                                     {isOpening ? (
                                         "Verifying..."
@@ -208,14 +229,34 @@ export default function SharePage() {
                                         </>
                                     )}
                                 </button>
-                            ) : (
-                                <div className="rounded-input bg-cream/50 p-4 text-center text-sm text-muted">
-                                    This share is view-only. The document cannot be downloaded.
-                                </div>
                             )}
                         </div>
                     </div>
                 </>
+            )}
+
+            {/* The Preview Modal */}
+            {previewUrl && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-8">
+                    <div className="relative flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-card bg-paper shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-line bg-paper p-4">
+                            <h3 className="font-display font-bold text-ink">
+                                {state.data?.documentTitle || state.data?.title || "Document Preview"}
+                            </h3>
+                            <button
+                                onClick={() => setPreviewUrl(null)}
+                                className="rounded-chip bg-coral px-4 py-2 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-95"
+                            >
+                                Close Preview
+                            </button>
+                        </div>
+                        <iframe
+                            src={previewUrl}
+                            className="h-full w-full flex-1 bg-white"
+                            title="Document Viewer"
+                        />
+                    </div>
+                </div>
             )}
         </div>
     );
