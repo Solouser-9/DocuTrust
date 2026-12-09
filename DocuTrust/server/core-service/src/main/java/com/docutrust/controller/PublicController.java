@@ -38,10 +38,10 @@ public final class PublicController {
                 Ctx.str(ctx.json(), "code"), Ctx.str(ctx.json(), "passcode"), ctx.ip()));
     }
 
-    // ADDED: Inline viewer handler (GET request with passcode in query string)
+    // FIXED: Read the passcode from the custom header instead of query string
     public Handler viewInline() {
         return ctx -> {
-            String passcode = ctx.param("passcode"); // Reads from query string
+            String passcode = ctx.header("X-Share-Passcode");
             var file = shares.getFileForViewing(ctx.param("token"), passcode, ctx.ip());
             // Content-Disposition: inline tells the browser to render it
             ctx.bytes(200, file.contentType() == null ? "application/octet-stream" : file.contentType(),
