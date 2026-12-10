@@ -122,6 +122,12 @@ export default function SharePage() {
         }
     };
 
+    // View and download caps are enforced independently by the service; the UI mirrors
+    // each cap against its own counter and disables the matching action when it is spent.
+    const shareData = state.phase === "ready" ? state.data : null;
+    const viewLimitReached = shareData != null && shareData.maxViews != null && (shareData.viewCount ?? 0) >= shareData.maxViews;
+    const downloadLimitReached = shareData != null && shareData.maxDownloads != null && (shareData.downloadCount ?? 0) >= shareData.maxDownloads;
+
     return (
         <div className="mx-auto w-full max-w-2xl px-4 pb-20 pt-24 sm:px-6">
             <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-seal-text transition-colors hover:text-ink">
@@ -188,6 +194,21 @@ export default function SharePage() {
                                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Access Level</dt>
                                 <dd className="mt-1 text-sm font-semibold capitalize">{state.data.permission === "download" ? "View + Download" : "View Only"}</dd>
                             </div>
+                            <div className="rounded-input bg-cream/60 p-4">
+                                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Views</dt>
+                                <dd className="mt-1 text-sm font-semibold">
+                                    {state.data.viewCount ?? 0}
+                                    {state.data.maxViews != null ? ` / ${state.data.maxViews} max` : " · no limit"}
+                                </dd>
+                            </div>
+                            <div className="rounded-input bg-cream/60 p-4">
+                                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Downloads</dt>
+                                <dd className="mt-1 text-sm font-semibold">
+                                    {state.data.permission === "download"
+                                        ? `${state.data.downloadCount ?? 0}${state.data.maxDownloads != null ? ` / ${state.data.maxDownloads} max` : " · no limit"}`
+                                        : "Not available"}
+                                </dd>
+                            </div>
                         </dl>
 
                         {state.data.sha256 && (
@@ -215,7 +236,7 @@ export default function SharePage() {
                         <div className="mt-8 border-t border-line pt-6 flex flex-col gap-3">
                             <button
                                 onClick={handleView}
-                                disabled={isOpening}
+                                disabled={isOpening || viewLimitReached}
                                 className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
                             >
                                 {isOpening ? "Verifying..." : (
@@ -231,7 +252,7 @@ export default function SharePage() {
                             {state.data.permission === "download" && (
                                 <button
                                     onClick={handleDownload}
-                                    disabled={isOpening}
+                                    disabled={isOpening || downloadLimitReached}
                                     className="flex w-full items-center justify-center gap-2 rounded-chip border-2 border-seal bg-transparent px-6 py-3.5 text-sm font-bold text-seal-text transition hover:bg-seal/10 active:scale-[0.98] disabled:opacity-50"
                                 >
                                     {isOpening ? (
@@ -245,6 +266,18 @@ export default function SharePage() {
                                         </>
                                     )}
                                 </button>
+                            )}
+
+                            {viewLimitReached && (
+                                <p className="text-center text-xs font-semibold text-coral-text">
+                                    View limit reached ({state.data.viewCount ?? 0} / {state.data.maxViews}). This link can no longer be viewed.
+                                </p>
+                            )}
+
+                            {state.data.permission === "download" && downloadLimitReached && (
+                                <p className="text-center text-xs font-semibold text-coral-text">
+                                    Download limit reached ({state.data.downloadCount ?? 0} / {state.data.maxDownloads}). This link can no longer be downloaded.
+                                </p>
                             )}
                         </div>
                     </div>
