@@ -26,7 +26,7 @@ export default function SharePage() {
     const [state, setState] = useState({ phase: "loading" });
     const [passcode, setPasscode] = useState("");
     const [isOpening, setIsOpening] = useState(false);
-    const [previewUrl, setPreviewUrl] = useState(null);
+    const [previewData, setPreviewData] = useState(null); // { url, contentType }
 
     useEffect(() => {
         document.title = "DocuTrust — Shared Document";
@@ -62,13 +62,28 @@ export default function SharePage() {
         return () => { alive = false; };
     }, [token]);
 
-    const handleView = () => {
+    const handleView = async () => {
         if (state.data.passcodeRequired && !passcode) {
             alert("Please enter the passcode to view.");
             return;
         }
-        // Opens the document in an inline iframe modal
-        setPreviewUrl(`/api/shares/${token}/view?passcode=${encodeURIComponent(passcode)}`);
+        setIsOpening(true);
+        try {
+            const res = await fetch(`/api/shares/${token}/view?passcode=${encodeURIComponent(passcode)}`);
+            if (!res.ok) {
+                const json = await res.json().catch(() => null);
+                alert(json?.error?.message || "Failed to load document.");
+                return;
+            }
+            const contentType = res.headers.get('Content-Type') || 'application/octet-stream';
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            setPreviewData({ url, contentType });
+        } catch (e) {
+            alert("Network error while loading the document.");
+        } finally {
+            setIsOpening(false);
+        }
     };
 
     const handleDownload = async () => {
@@ -79,7 +94,6 @@ export default function SharePage() {
 
         setIsOpening(true);
         try {
-            // 1. Open the link to get the secure download ticket
             const openRes = await fetch(`/api/shares/${token}/open`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -100,7 +114,6 @@ export default function SharePage() {
                 return;
             }
 
-            // 2. Trigger the actual download using the ticket
             window.location.href = `/api/shares/${token}/download?ticket=${ticket}`;
         } catch (e) {
             alert("Network error while opening the link.");
@@ -200,18 +213,21 @@ export default function SharePage() {
                         )}
 
                         <div className="mt-8 border-t border-line pt-6 flex flex-col gap-3">
-                            {/* View Button (Always visible) */}
                             <button
                                 onClick={handleView}
-                                className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98]"
+                                disabled={isOpening}
+                                className="flex w-full items-center justify-center gap-2 rounded-chip bg-seal px-6 py-3.5 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
                             >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
-                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
-                                </svg>
-                                View Document
+                                {isOpening ? "Verifying..." : (
+                                    <>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        View Document
+                                    </>
+                                )}
                             </button>
 
-                            {/* Download Button (Only visible if permission === 'download') */}
                             {state.data.permission === "download" && (
                                 <button
                                     onClick={handleDownload}
@@ -235,26 +251,40 @@ export default function SharePage() {
                 </>
             )}
 
-            {/* The Preview Modal */}
-            {previewUrl && (
+            {/* Fully Styled Preview Modal */}
+            {previewData && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-8">
-                    <div className="relative flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-card bg-paper shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-line bg-paper p-4">
-                            <h3 className="font-display font-bold text-ink">
+                    <div className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-white/10 bg-neutral-900 px-4 py-3">
+                            <h3 className="font-display font-bold text-white">
                                 {state.data?.documentTitle || state.data?.title || "Document Preview"}
                             </h3>
                             <button
-                                onClick={() => setPreviewUrl(null)}
+                                onClick={() => {
+                                    URL.revokeObjectURL(previewData.url);
+                                    setPreviewData(null);
+                                }}
                                 className="rounded-chip bg-coral px-4 py-2 text-sm font-bold text-ink shadow-warm transition hover:brightness-105 active:scale-95"
                             >
                                 Close Preview
                             </button>
                         </div>
-                        <iframe
-                            src={previewUrl}
-                            className="h-full w-full flex-1 bg-white"
-                            title="Document Viewer"
-                        />
+
+                        {previewData.contentType.startsWith('image/') ? (
+                            <div className="flex flex-1 items-center justify-center bg-neutral-900 p-4 overflow-auto">
+                                <img
+                                    src={previewData.url}
+                                    alt="Document Preview"
+                                    className="max-h-full max-w-full object-contain rounded-md"
+                                />
+                            </div>
+                        ) : (
+                            <iframe
+                                src={previewData.url}
+                                className="h-full w-full flex-1 bg-neutral-900"
+                                title="Document Viewer"
+                            />
+                        )}
                     </div>
                 </div>
             )}
