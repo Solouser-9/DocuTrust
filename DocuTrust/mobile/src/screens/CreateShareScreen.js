@@ -74,6 +74,9 @@ export default function CreateShareScreen({ navigation, route }) {
             <View>
               <Stepper label="Expires in" value={form.expiresInHours} display={`${form.expiresInHours} h`} onStep={(s) => presenter.cycleHours(s)} />
               <Stepper label="View limit (0 = unlimited)" value={form.maxViews} display={form.maxViews > 0 ? `${form.maxViews} views max` : 'Unlimited'} onStep={(s) => presenter.cycleMaxViews(s)} />
+              {form.permission === 'download' ? (
+                <Stepper label="Download limit (0 = unlimited)" value={form.maxDownloads} display={form.maxDownloads > 0 ? `${form.maxDownloads} downloads max` : 'Unlimited'} onStep={(s) => presenter.cycleMaxDownloads(s)} />
+              ) : null}
               <AppInput label="Passcode (optional)" value={form.passcode} onChangeText={change('passcode')} error={state.fieldErrors.passcode} placeholder="Four characters or more" />
             </View>
           ) : (
@@ -95,7 +98,7 @@ export default function CreateShareScreen({ navigation, route }) {
           {state.status === 'error' ? <Text style={styles.error}>{state.error}</Text> : null}
           <AppButton label="Seal and share" variant="amber" loading={state.status === 'loading'} onPress={() => presenter.submit()} style={styles.submitButton} />
           <Text style={[type.caption, styles.note]}>
-            Links die on schedule, on the view limit, or the instant you revoke — whichever comes first.
+            Links die on schedule, on the view or download limit, or the instant you revoke — whichever comes first.
           </Text>
         </View>
       )}

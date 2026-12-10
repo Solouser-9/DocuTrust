@@ -9,6 +9,8 @@ export function shareFromApi(raw) {
     ...raw,
     viewCount: raw.viewCount || 0,
     maxViews: raw.maxViews || null,
+    downloadCount: raw.downloadCount || 0,
+    maxDownloads: raw.maxDownloads || null,
   };
 }
 

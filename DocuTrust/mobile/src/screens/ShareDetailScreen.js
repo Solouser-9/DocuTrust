@@ -19,6 +19,12 @@ import ListItem from '../components/ListItem';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
+// Usage counters render as "count / limit"; a null limit (or an irrelevant one, like the
+// download budget of a View-only share) falls back to the raw count.
+function usageText(count, limit) {
+    return limit ? `${count} / ${limit}` : String(count);
+}
+
 export default function ShareDetailScreen({ navigation, route }) {
     const styles = useThemedStyles(makeStyles);
     const id = (route && route.params && route.params.id) || null;
@@ -79,10 +85,10 @@ export default function ShareDetailScreen({ navigation, route }) {
                     </AppCard>
 
                     {/* Usage */}
-                    <SectionHeader eyebrow="Usage" title="Views & limits" />
+                    <SectionHeader eyebrow="Usage" title="Views & downloads" />
                     <AppCard style={styles.listCard}>
-                        <ListItem title="Views" value right={<Text style={styles.statNum}>{String(stats.viewCount !== undefined ? stats.viewCount : share.viewCount || 0)}</Text>} />
-                        <ListItem title="View limit" value right={<Text style={type.caption}>{share.maxViews ? `${share.maxViews} max` : 'Unlimited'}</Text>} />
+                        <ListItem title="Views" value right={<Text style={styles.statNum}>{usageText(stats.viewCount !== undefined ? stats.viewCount : share.viewCount || 0, share.maxViews)}</Text>} />
+                        <ListItem title="Downloads" value right={<Text style={styles.statNum}>{usageText(stats.downloadCount !== undefined ? stats.downloadCount : share.downloadCount || 0, share.permission === 'download' ? share.maxDownloads : null)}</Text>} />
                         <ListItem title="Passcode" value right={<Text style={type.caption}>{share.passcodeRequired ? 'Required' : share.passcode ? 'Set' : 'None'}</Text>} />
                         <ListItem title="Last opened" value right={<Text style={type.caption}>{stats.lastViewedAt ? relativeTime(stats.lastViewedAt) : 'Never'}</Text>} last />
                     </AppCard>

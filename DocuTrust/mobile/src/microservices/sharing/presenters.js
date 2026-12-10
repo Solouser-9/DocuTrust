@@ -41,9 +41,11 @@ export class ShareCreatePresenter extends BasePresenter {
       permission: 'view',
       expiresInHours: 24,
       maxViews: 0,
+      maxDownloads: 0,
       passcode: '',
       sharedWithUserId: '',
     };
+    this.maxDownloadsTouched = false; // download limit mirrors the view limit until the user overrides it
     this.docs = [];
     this.members = [];
   }
@@ -83,6 +85,14 @@ export class ShareCreatePresenter extends BasePresenter {
   cycleMaxViews(step) {
     const next = Math.min(50, Math.max(0, (this.form.maxViews || 0) + step));
     this.setField('maxViews', next);
+    // The download limit pre-fills with the same value as the view limit until overridden.
+    if (!this.maxDownloadsTouched) this.setField('maxDownloads', next);
+  }
+
+  cycleMaxDownloads(step) {
+    this.maxDownloadsTouched = true;
+    const next = Math.min(50, Math.max(0, (this.form.maxDownloads || 0) + step));
+    this.setField('maxDownloads', next);
   }
 
   validate() {
@@ -110,6 +120,8 @@ export class ShareCreatePresenter extends BasePresenter {
       };
       if (this.mode === 'link') {
         if (this.form.maxViews > 0) payload.maxViews = this.form.maxViews;
+        // The download budget only applies to View + Download shares.
+        if (this.form.permission === 'download' && this.form.maxDownloads > 0) payload.maxDownloads = this.form.maxDownloads;
         if (this.form.passcode) payload.passcode = this.form.passcode;
       } else {
         payload.sharedWithUserId = this.form.sharedWithUserId;
@@ -144,7 +156,7 @@ export class ShareDetailPresenter extends BasePresenter {
         this.setEmpty();
         return;
       }
-      let stats = { viewCount: share.viewCount || 0 };
+      let stats = { viewCount: share.viewCount || 0, downloadCount: share.downloadCount || 0 };
       try {
         const statsRes = await sharingApi.stats(id);
         stats = statsRes.data || stats;
