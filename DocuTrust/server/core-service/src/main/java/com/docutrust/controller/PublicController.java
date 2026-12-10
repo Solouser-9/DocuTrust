@@ -17,6 +17,9 @@ public final class PublicController {
         this.verify = verify;
     }
 
+    // Public share metadata for the recipient's page. The service JSON (including the view
+    // and download limit pairs maxViews/viewCount and maxDownloads/downloadCount) is passed
+    // through to the frontend unchanged.
     public Handler shareInfo() {
         return ctx -> ctx.ok(shares.publicGet(ctx.param("token")));
     }

@@ -89,6 +89,10 @@ public final class ShareService {
             throw AppException.validation("expiresInHours", "expiresInHours is required (0 < hours <= 8760)");
         Integer maxViews = Ctx.intVal(b, "maxViews");
         if (maxViews != null && maxViews <= 0) throw AppException.validation("maxViews", "maxViews must be a positive number");
+        Integer maxDownloads = Ctx.intVal(b, "maxDownloads");
+        if (maxDownloads != null && maxDownloads <= 0)
+            throw AppException.validation("maxDownloads", "maxDownloads must be a positive number");
+        if (maxDownloads == null) maxDownloads = maxViews; // no cap given: the download budget mirrors the view budget
         String passcode = Validator.optional(Ctx.str(b, "passcode"), "passcode", 120);
         boolean requireOtp = Boolean.TRUE.equals(Ctx.boolVal(b, "requireOtp"));
         String sharedWith = Ctx.str(b, "sharedWithUserId");
@@ -118,8 +122,8 @@ public final class ShareService {
             Timestamp expiresAt = new Timestamp(System.currentTimeMillis() + (long) (expiresInHours * 3600_000.0));
             UUID shareId = UUID.randomUUID();
             try (PreparedStatement ps = c.prepareStatement(
-                    "INSERT INTO shares (id, document_id, owner_id, shared_with_user_id, link_token, permission, max_views, passcode_hash, expires_at, require_otp, otp_recipient_email) "
-                            + "VALUES (?,?,?,?,?,?,?,?,?,?,?)")) {
+                    "INSERT INTO shares (id, document_id, owner_id, shared_with_user_id, link_token, permission, max_views, max_downloads, passcode_hash, expires_at, require_otp, otp_recipient_email) "
+                            + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
                 ps.setObject(1, shareId);
                 ps.setObject(2, docId);
                 ps.setObject(3, UUID.fromString(me.id));
@@ -127,10 +131,11 @@ public final class ShareService {
                 ps.setString(5, linkToken);
                 ps.setString(6, permission);
                 ps.setObject(7, maxViews);
-                ps.setString(8, passHash);
-                ps.setTimestamp(9, expiresAt);
-                ps.setBoolean(10, requireOtp);
-                ps.setString(11, otpRecipient);
+                ps.setObject(8, maxDownloads);
+                ps.setString(9, passHash);
+                ps.setTimestamp(10, expiresAt);
+                ps.setBoolean(11, requireOtp);
+                ps.setString(12, otpRecipient);
                 ps.executeUpdate();
             }
             documents.history(c, docId, UUID.fromString(me.id), "shared",
@@ -199,7 +204,9 @@ public final class ShareService {
         return db.with(c -> {
             Models.Share s = findLink(c, token);
             String docStatus = documentStatus(c, s.documentId);
-            throwIfUnusable(s, docStatus);
+            // View exhaustion is not fatal here: the recipient page must stay reachable so the
+            // remaining download budget (checked independently) can still be used.
+            throwIfUnusableIgnoringViewLimit(s, docStatus);
             return publicMeta(s);
         });
     }
@@ -215,7 +222,9 @@ public final class ShareService {
         record Ref(UUID id, boolean otpRequired, String recipient, String docId) {}
         Ref ref = db.with(c -> {
             Models.Share s = findLink(c, token);
-            throwIfUnusable(s, documentStatus(c, s.documentId));
+            // The OTP request itself consumes nothing; doOpen() below enforces the right cap
+            // (view or download) once the recipient is verified.
+            throwIfUnusableIgnoringViewLimit(s, documentStatus(c, s.documentId));
             return new Ref(UUID.fromString(s.id), s.otpRequired, s.otpRecipientEmail, s.documentId);
         });
         if (!ref.otpRequired() || ref.recipient() == null)
@@ -237,7 +246,9 @@ public final class ShareService {
         String validated = Validator.email(email);
         db.with(c -> {
             Models.Share s = findLink(c, token);
-            throwIfUnusable(s, documentStatus(c, s.documentId));
+            // Same independence rule as doOpen(): the view cap must not block a download open here;
+            // doOpen() enforces the correct cap after the OTP check.
+            throwIfUnusableIgnoringViewLimit(s, documentStatus(c, s.documentId));
             if (!s.otpRequired || s.otpRecipientEmail == null)
                 throw AppException.validation("requireOtp", "This share link does not use OTP gating");
             if (!s.otpRecipientEmail.equalsIgnoreCase(validated))
@@ -253,7 +264,11 @@ public final class ShareService {
         Open open = db.tx(c -> {
             Models.Share s = findLink(c, token);
             String docStatus = documentStatus(c, s.documentId);
-            throwIfUnusable(s, docStatus);
+            boolean isDownload = "download".equals(s.permission);
+            // View and download caps are enforced independently: a download open must not be
+            // blocked by an exhausted view budget (and vice versa).
+            if (isDownload) throwIfUnusableIgnoringViewLimit(s, docStatus);
+            else throwIfUnusable(s, docStatus);
             if (s.otpRequired && !otpVerified)
                 throw new AppException(401, "SHARE_OTP_REQUIRED",
                         "This link requires email verification before opening - request a code via /api/public/shares/:token/request-otp");
@@ -264,20 +279,35 @@ public final class ShareService {
                     throw new AppException(403, "SHARE_PASSCODE_INVALID", "Wrong passcode");
             }
             int updated;
-            try (PreparedStatement ps = c.prepareStatement(
-                    "UPDATE shares SET view_count = view_count + 1 WHERE id = ? AND revoked_at IS NULL AND expires_at > now() "
-                            + "AND (max_views IS NULL OR view_count < max_views)")) {
-                ps.setObject(1, UUID.fromString(s.id));
-                updated = ps.executeUpdate();
-            }
-            if (updated == 0) {
-                Models.Share again = fetchShare(c, UUID.fromString(s.id));
-                String status = documentStatus(c, again.documentId);
-                throwIfUnusable(again, status);
-                throw AppException.conflict("Share link is no longer usable");
+            if (isDownload) {
+                // Download open: consume the download budget, not the view budget.
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE shares SET download_count = download_count + 1 WHERE id = ? AND revoked_at IS NULL AND expires_at > now() "
+                                + "AND (max_downloads IS NULL OR download_count < max_downloads)")) {
+                    ps.setObject(1, UUID.fromString(s.id));
+                    updated = ps.executeUpdate();
+                }
+                if (updated == 0) {
+                    Models.Share again = fetchShare(c, UUID.fromString(s.id));
+                    throwIfUnusableIgnoringViewLimit(again, documentStatus(c, again.documentId));
+                    throw AppException.conflict("This share link reached its maximum number of downloads");
+                }
+            } else {
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE shares SET view_count = view_count + 1 WHERE id = ? AND revoked_at IS NULL AND expires_at > now() "
+                                + "AND (max_views IS NULL OR view_count < max_views)")) {
+                    ps.setObject(1, UUID.fromString(s.id));
+                    updated = ps.executeUpdate();
+                }
+                if (updated == 0) {
+                    Models.Share again = fetchShare(c, UUID.fromString(s.id));
+                    String status = documentStatus(c, again.documentId);
+                    throwIfUnusable(again, status);
+                    throw AppException.conflict("Share link is no longer usable");
+                }
             }
             String ticket = null;
-            if ("download".equals(s.permission)) {
+            if (isDownload) {
                 ticket = Text.token();
                 tickets.put(ticket, new Ticket(UUID.fromString(s.id), System.currentTimeMillis() + TICKET_TTL_MS));
                 if (tickets.size() > 10_000) tickets.values().removeIf(t -> t.expiresAt < System.currentTimeMillis());
@@ -287,7 +317,8 @@ public final class ShareService {
             documents.history(c, UUID.fromString(s.documentId), null, "share_opened",
                     Json.obj("shareId", s.id, "ip", ip == null ? "unknown" : ip), ip);
             audit.insert(c, null, "share.opened", "share", s.id, ip, null, Json.obj("documentId", s.documentId));
-            return new Open(s.permission, s.documentTitle, s.docType, s.ownerName, s.viewCount + 1, ticket);
+            int viewCountOut = isDownload ? s.viewCount : s.viewCount + 1;
+            return new Open(s.permission, s.documentTitle, s.docType, s.ownerName, viewCountOut, ticket);
         });
         Map<String, Object> out = Json.obj("title", open.title(), "docType", open.docType(), "ownerName", open.ownerName(),
                 "permission", open.permission(), "viewCount", open.viewCount());
@@ -310,11 +341,17 @@ public final class ShareService {
                     throw new AppException(403, "SHARE_PASSCODE_INVALID", "Wrong passcode");
             }
 
+            int updated;
             try (PreparedStatement ps = c.prepareStatement(
                     "UPDATE shares SET view_count = view_count + 1 WHERE id = ? AND revoked_at IS NULL AND expires_at > now() "
                             + "AND (max_views IS NULL OR view_count < max_views)")) {
                 ps.setObject(1, UUID.fromString(s.id));
-                ps.executeUpdate();
+                updated = ps.executeUpdate();
+            }
+            if (updated == 0) {
+                Models.Share again = fetchShare(c, UUID.fromString(s.id));
+                throwIfUnusable(again, documentStatus(c, again.documentId));
+                throw AppException.conflict("This share link reached its maximum number of views");
             }
 
             audit.insert(c, null, "share.viewed", "share", s.id, ip, null, Json.obj("documentId", s.documentId));
@@ -384,6 +421,16 @@ public final class ShareService {
     private static void throwIfUnusable(Models.Share s, String docStatus) {
         AppException e = classify(s, docStatus);
         if (e != null) throw e;
+    }
+
+    // Same as throwIfUnusable but tolerant of an exhausted view budget: view and download
+    // caps are enforced independently, so download-side paths must not trip SHARE_MAX_VIEWS.
+    private static void throwIfUnusableIgnoringViewLimit(Models.Share s, String docStatus) {
+        if (s.revokedAt != null) throw new AppException(409, "SHARE_REVOKED", "This share link was revoked by its owner");
+        if (s.expiresAt == null || Timestamp.from(Instant.parse(s.expiresAt)).before(new Timestamp(System.currentTimeMillis())))
+            throw new AppException(410, "SHARE_EXPIRED", "This share link has expired");
+        if ("deleted".equals(docStatus)) throw new AppException(410, "GONE", "Shared document no longer exists");
+        if ("pending_review".equals(docStatus)) throw AppException.forbidden("Shared document is pending admin review");
     }
 
     private static AppException classify(Models.Share s, String docStatus) {
@@ -457,6 +504,7 @@ public final class ShareService {
     private static Map<String, Object> publicMeta(Models.Share s) {
         return Json.obj("title", s.documentTitle, "docType", s.docType, "ownerName", s.ownerName,
                 "createdAt", s.createdAt, "permission", s.permission, "passcodeRequired", s.passcodeRequired,
-                "otpRequired", s.otpRequired, "maxViews", s.maxViews, "viewCount", s.viewCount, "expiresAt", s.expiresAt);
+                "otpRequired", s.otpRequired, "maxViews", s.maxViews, "viewCount", s.viewCount,
+                "maxDownloads", s.maxDownloads, "downloadCount", s.downloadCount, "expiresAt", s.expiresAt);
     }
 }
