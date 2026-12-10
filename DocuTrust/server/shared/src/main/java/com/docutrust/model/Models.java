@@ -86,6 +86,8 @@ public final class Models {
                 linkToken, permission, expiresAt, revokedAt, createdAt;
         public Integer maxViews;
         public int viewCount;
+        public Integer maxDownloads; // separate download cap (null = unlimited); defaults to maxViews at creation time
+        public int downloadCount;
         public boolean passcodeRequired;
         public boolean otpRequired; // Phase 5: link stays locked until the pinned recipient verifies an emailed OTP
         public String otpRecipientEmail;
@@ -95,6 +97,7 @@ public final class Models {
             Map<String, Object> m = Json.obj("id", id, "documentId", documentId, "documentTitle", documentTitle,
                     "docType", docType, "ownerId", ownerId, "ownerName", ownerName, "sharedWithUserId", sharedWithUserId,
                     "permission", permission, "maxViews", maxViews, "viewCount", viewCount,
+                    "maxDownloads", maxDownloads, "downloadCount", downloadCount,
                     "passcodeRequired", passcodeRequired, "otpRequired", otpRequired, "expiresAt", expiresAt,
                     "revokedAt", revokedAt, "createdAt", createdAt);
             if (linkToken != null) m.put("linkToken", linkToken);

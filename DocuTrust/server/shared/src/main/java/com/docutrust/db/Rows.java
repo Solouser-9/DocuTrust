@@ -108,7 +108,7 @@ public final class Rows {
         v.storageKey = str(rs, "storage_key");
         v.sha256 = rs.getString("sha256");
         v.fileSize = rs.getLong("file_size");
-        v.mimeType = rs.getString("mime_type");
+        v.mimeType = str(rs, "mime_type");
         v.note = str(rs, "note");
         v.uploadedBy = str(rs, "uploaded_by");
         v.createdAt = ts(rs, "created_at");
@@ -125,6 +125,8 @@ public final class Rows {
         s.permission = rs.getString("permission");
         s.maxViews = integer(rs, "max_views");
         s.viewCount = rs.getInt("view_count");
+        s.maxDownloads = integer(rs, "max_downloads");
+        s.downloadCount = rs.getInt("download_count");
         s.passcodeRequired = str(rs, "passcode_hash") != null;
         s.otpRequired = rs.getBoolean("require_otp");
         s.otpRecipientEmail = str(rs, "otp_recipient_email");
@@ -178,7 +180,7 @@ public final class Rows {
         Models.AdminReview r = new Models.AdminReview();
         r.id = str(rs, "id");
         r.targetType = rs.getString("target_type");
-        r.targetId = str(rs, "target_id");
+        r.targetId = rs.getString("target_id");
         r.submittedBy = str(rs, "submitted_by");
         r.reviewerId = str(rs, "reviewer_id");
         r.status = rs.getString("status");
@@ -199,7 +201,7 @@ public final class Rows {
         a.actorId = str(rs, "actor_id");
         a.action = rs.getString("action");
         a.entityType = rs.getString("entity_type");
-        a.entityId = str(rs, "entity_id");
+        a.entityId = rs.getString("entity_id");
         a.ip = str(rs, "ip");
         a.userAgent = str(rs, "user_agent");
         a.meta = json(rs, "meta");
