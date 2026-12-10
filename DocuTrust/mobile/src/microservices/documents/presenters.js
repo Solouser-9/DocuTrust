@@ -7,6 +7,8 @@ import { documentsApi } from './api';
 import { ALLOWED_MIME, docFromApi, historyFromApi } from './model';
 import { foldersApi } from '../folders/api';
 import { authApi } from '../auth/api';
+import { sharingApi } from '../sharing/api'; // <-- ADDED IMPORT
+import { shareFromApi, shareStatus } from '../sharing/model'; // <-- ADDED IMPORT
 
 const PAGE_SIZE = 12;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -27,12 +29,10 @@ export class DashboardPresenter extends BasePresenter {
   async load() {
     this.setLoading();
     try {
-      // Removed unused 'shares' constant
       const [docs, expiring] = await Promise.all([
         documentsApi.list({ page: 1, limit: 4, sort: 'created_at', order: 'desc' }),
         documentsApi.expiring(30),
       ]);
-      // Shared-link count comes from the shares module lazily to keep this screen snappy.
       const shareCount = await this.sharedCount();
       this.setSuccess({
         recent: (docs.data || []).map(docFromApi),
@@ -47,8 +47,11 @@ export class DashboardPresenter extends BasePresenter {
 
   async sharedCount() {
     try {
-      const res = await documentsApi.list({ page: 1, limit: 1 });
-      return { count: res.meta ? res.meta.total : 0 };
+      // FIX: Fetch actual shares and count the ones with 'active' status
+      const res = await sharingApi.mine({ page: 1, limit: 100 });
+      const shares = (res.data || []).map(shareFromApi);
+      const activeCount = shares.filter((s) => shareStatus(s) === 'active').length;
+      return { count: activeCount };
     } catch (e) {
       return { count: 0 };
     }
@@ -68,7 +71,7 @@ export class DocumentsListPresenter extends BasePresenter {
 
   async load() {
     this.setLoading();
-    await this.loadFolders(); // Added await
+    await this.loadFolders();
     await this.fetch();
   }
 
@@ -115,7 +118,6 @@ export class DocumentsListPresenter extends BasePresenter {
     await this.fetch();
   }
 
-  // noinspection JSUnusedGlobalSymbols
   openDetail(id) {
     this.go('DocumentDetail', { id });
   }
@@ -152,9 +154,8 @@ export class DocumentDetailPresenter extends BasePresenter {
       await shareDownloadedFile(uri, doc.mimeType);
     } catch (e) {
       this.setState({ working: false });
-      if (e && !e.message) return; // share sheet canceled (US spelling)
+      if (e && !e.message) return;
 
-      // ---- FIX FOR CASE 27 ----
       if (e.status === 410 || e.status === 403 || (e.message && e.message.toLowerCase().includes('expired'))) {
         ToastStore.info('This document has expired and is no longer available.');
         return;
@@ -368,7 +369,6 @@ export class VersionsPresenter extends BasePresenter {
     } catch (e) {
       this.setState({ workingId: null });
 
-      // ---- FIX FOR CASE 27 ----
       if (e.status === 410 || e.status === 403 || (e.message && e.message.toLowerCase().includes('expired'))) {
         ToastStore.info('This document version has expired and is no longer available.');
         return;
@@ -401,7 +401,7 @@ export class SearchPresenter extends BasePresenter {
   }
 
   async loadRecent() {
-    let recent; // Removed redundant initializer
+    let recent;
     try {
       const raw = await AsyncStorage.getItem(RECENT_KEY);
       recent = raw ? JSON.parse(raw) : [];
@@ -439,7 +439,7 @@ export class SearchPresenter extends BasePresenter {
 
   async saveRecent(term) {
     if (!term) return;
-    let recent; // Removed redundant initializer
+    let recent;
     try {
       const raw = await AsyncStorage.getItem(RECENT_KEY);
       recent = raw ? JSON.parse(raw) : [];
@@ -484,7 +484,6 @@ export class TrashPresenter extends BasePresenter {
       await this.load();
     } catch (e) {
       if (e.code === 'STEP_UP_REQUIRED') {
-        // Destructive action: prove a second factor before the vault lets go of the bytes.
         try {
           await authApi.requestStepUp();
           this.pendingDestroyId = id;
@@ -499,7 +498,6 @@ export class TrashPresenter extends BasePresenter {
     }
   }
 
-  /** Second phase of the destroy flow: trade the emailed OTP for a step-up token and retry. */
   async confirmDestroyOtp(code) {
     this.setLoading();
     try {
